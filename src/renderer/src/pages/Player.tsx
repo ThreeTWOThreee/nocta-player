@@ -21,6 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ArtistLinks } from '../components/ArtistLinks'
 import { AtmosphereButton } from '../components/AtmospherePanel'
+import { SoundpadButton } from '../components/SoundpadPanel'
 import { CommentsPanel } from '../components/Comments'
 import { RoomBar } from '../components/RoomBar'
 import { StagePlayer } from '../components/StagePlayer'
@@ -159,6 +160,7 @@ export function PlayerPage() {
                   <ListMusic size={19} />
                 </IconButton>
                 <AtmosphereButton />
+                <SoundpadButton />
                 <IconButton label="Тестовый режим плеера" onClick={toggleTestMode}>
                   <Sparkles size={19} />
                 </IconButton>
@@ -183,6 +185,7 @@ export function PlayerPage() {
                 {speed !== 1 && <span className="chip">{speed.toFixed(2)}×</span>}
                 <DislikeButton />
                 <AtmosphereButton />
+                <SoundpadButton />
                 <IconButton label="Звук и эквалайзер" active={eqOpen} onClick={() => setEqOpen(!eqOpen)}>
                   <SlidersHorizontal size={18} />
                 </IconButton>

@@ -130,8 +130,17 @@ export const session = {
     setProxy: async () => {},
     forceReloadProxyConfig: async () => {},
     clearHostResolverCache: async () => {},
-    closeAllConnections: async () => {}
+    closeAllConnections: async () => {},
+    setPermissionRequestHandler: noop,
+    setPermissionCheckHandler: noop
   }
+}
+
+export const globalShortcut = {
+  register: () => false,
+  unregister: noop,
+  unregisterAll: noop,
+  isRegistered: () => false
 }
 
 export const shell = {
@@ -371,6 +380,7 @@ export default {
   app,
   BrowserWindow,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   nativeImage,

@@ -57,9 +57,12 @@ export class AudioEngine {
   private readonly compressor = this.ctx.createDynamicsCompressor()
   private readonly makeup = this.ctx.createGain()
   private readonly output = this.ctx.createGain()
+  /** Выход после EQ/эффектов и компрессора, до локальной громкости: нужен для Soundpad («В микрофон»). */
+  readonly tap: AudioNode = this.output
   private readonly muffle = this.ctx.createBiquadFilter()
   readonly master = this.ctx.createGain()
   private readonly sleepGain = this.ctx.createGain()
+  private readonly monitorGain = this.ctx.createGain()
   private readonly reverb = this.ctx.createConvolver()
   /** Последний узел эквалайзера: от него идут сухой сигнал и ревербератор. */
   private eqTail: AudioNode = this.input
@@ -114,10 +117,11 @@ export class AudioEngine {
     this.muffle.frequency.value = 20000
     this.muffle.Q.value = 0.7
     this.sleepGain.gain.value = 1
+    this.monitorGain.gain.value = 1
     this.mix.connect(this.panner)
     this.compressor.connect(this.makeup).connect(this.output)
     this.output.connect(this.analyser)
-    this.output.connect(this.muffle).connect(this.master).connect(this.sleepGain).connect(this.ctx.destination)
+    this.output.connect(this.muffle).connect(this.master).connect(this.sleepGain).connect(this.monitorGain).connect(this.ctx.destination)
 
     this.lfo.type = 'sine'
     this.lfo.frequency.value = 0.13
@@ -130,15 +134,23 @@ export class AudioEngine {
     this.scheduleIdleSuspend()
   }
 
-  /** Внешние узлы (например, студия «Атмосфера») сообщают, нужен ли им активный AudioContext. */
-  setExternalActive(active: boolean): void {
-    this.externalActive = active
-    if (active) {
+  /** Внешние узлы (например, «Атмосфера» или «Soundpad») сообщают, нужен ли им активный AudioContext. */
+  private externalSources = new Set<string>()
+  setExternalActive(active: boolean, source = 'default'): void {
+    if (active) this.externalSources.add(source)
+    else this.externalSources.delete(source)
+    this.externalActive = this.externalSources.size > 0
+    if (this.externalActive) {
       window.clearTimeout(this.idleSuspendTimer)
       if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {})
     } else if (this.paused) {
       this.scheduleIdleSuspend()
     }
+  }
+
+  /** Включает или выключает локальное прослушивание в наушниках (не влияет на вывод в Soundpad). */
+  setLocalMonitor(enabled: boolean): void {
+    this.monitorGain.gain.setTargetAtTime(enabled ? 1 : 0, this.ctx.currentTime, 0.02)
   }
 
   private scheduleIdleSuspend(): void {

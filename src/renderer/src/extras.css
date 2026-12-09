@@ -511,3 +511,380 @@
     max-height: calc(82vh - var(--safe-bottom, 0px));
   }
 }
+
+/* ==================== В микрофон (Soundpad, ПК) ==================== */
+
+.sp-trigger {
+  position: relative;
+}
+
+.sp-trigger.is-on-air {
+  color: #ef4444;
+}
+
+.sp-trigger.is-sp-paused {
+  color: #f59e0b;
+}
+
+.sp-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 2px var(--bg-overlay);
+  pointer-events: none;
+}
+
+.sp-trigger.is-sp-paused .sp-dot {
+  background: #f59e0b;
+}
+
+.sp-panel {
+  width: 392px;
+  gap: 14px;
+}
+
+.sp-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--hover);
+  border: 1px solid var(--line);
+}
+
+.sp-status.is-live {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.36);
+}
+
+.sp-status.is-paused {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.36);
+}
+
+:root[data-kind='light'] .sp-status.is-live {
+  color: #b91c1c;
+}
+
+:root[data-kind='light'] .sp-status.is-paused {
+  color: #b45309;
+}
+
+.sp-hero-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sp-power-btn,
+.sp-mute-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line-strong);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.sp-power-btn {
+  flex: 1;
+  background: var(--accent);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+.sp-power-btn.is-live {
+  background: rgba(239, 68, 68, 0.16);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #f87171;
+}
+
+:root[data-kind='light'] .sp-power-btn.is-live {
+  color: #b91c1c;
+}
+
+.sp-mute-btn {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.sp-mute-btn.is-muted {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+
+:root[data-kind='light'] .sp-mute-btn.is-muted {
+  color: #b45309;
+}
+
+.sp-power-btn:active,
+.sp-mute-btn:active,
+.sp-hotkey-pills button:active {
+  transform: scale(0.97);
+}
+
+.sp-power-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-power-btn:not(:disabled):hover {
+    opacity: 0.92;
+  }
+  .sp-mute-btn:hover {
+    background: var(--hover-strong);
+  }
+}
+
+.sp-meters {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+}
+
+.sp-meter-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 38px;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+.sp-meter-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--hover-strong);
+  overflow: hidden;
+}
+
+.sp-meter-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0.02);
+  will-change: transform;
+}
+
+.sp-meter-fill.is-music {
+  background: var(--accent);
+}
+
+.sp-meter-fill.is-mic {
+  background: #22c55e;
+}
+
+.sp-duck-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #f59e0b;
+  text-align: right;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.sp-duck-tag[data-active='1'] {
+  opacity: 1;
+}
+
+.sp-setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.28);
+}
+
+.sp-setup-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.sp-setup-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.sp-setup-steps b {
+  color: var(--text);
+}
+
+.sp-setup-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.sp-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.32);
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+:root[data-kind='light'] .sp-alert {
+  color: #991b1b;
+}
+
+.sp-group {
+  gap: 13px;
+}
+
+.sp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sp-field-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.sp-field select {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-surface);
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 160ms ease;
+}
+
+.sp-field select:focus {
+  border-color: rgba(var(--accent-rgb), 0.6);
+}
+
+.sp-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.sp-toggle-row > span {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sp-toggle-row > span > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-2);
+}
+
+.sp-toggle-row > span > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 500;
+}
+
+.sp-toggle-row small {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--text-2);
+  line-height: 1.3;
+}
+
+.sp-hotkey-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-hotkey-pills button {
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--hover);
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-hotkey-pills button:hover {
+    background: var(--hover-strong);
+  }
+}
+
+.sp-hotkey-pills button.is-on {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.16);
+}
+
+.sp-hotkey-hint {
+  font-size: 11.5px;
+  color: var(--text-2);
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-power-btn,
+  .sp-mute-btn,
+  .sp-hotkey-pills button {
+    transition: background 150ms ease, border-color 150ms ease;
+  }
+  .sp-power-btn:active,
+  .sp-mute-btn:active,
+  .sp-hotkey-pills button:active {
+    transform: none;
+  }
+}

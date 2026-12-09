@@ -7,7 +7,9 @@ const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
   auraDockScale: [80, 150],
   crossfadeSec: [0, 12],
   speed: [0.5, 2],
-  reverb: [0, 1]
+  reverb: [0, 1],
+  soundpadVolume: [0, 1.5],
+  soundpadMicGain: [0, 2]
 }
 
 const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {

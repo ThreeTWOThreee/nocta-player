@@ -82,11 +82,15 @@ function snapshot(s: LibraryState): LibraryData {
   }
 }
 
-function persist(): void {
+function persist(immediate = false): void {
   window.clearTimeout(saveTimer)
+  if (immediate) {
+    window.nocta.saveLibrary(snapshot(useLibrary.getState())).catch(() => {})
+    return
+  }
   saveTimer = window.setTimeout(() => {
     window.nocta.saveLibrary(snapshot(useLibrary.getState())).catch(() => {})
-  }, 400)
+  }, 250)
 }
 
 function recording(): boolean {
@@ -126,14 +130,17 @@ export const useLibrary = create<LibraryState>((set, get) => {
       set({ ...data, plays: data.plays ?? [], disliked: data.disliked ?? [], sourceChoices: data.sourceChoices ?? {}, followed: data.followed ?? [], syncRev: data.syncRev ?? 0, localTracks })
     },
     applySync(patch) {
-      const { liked, playlists, followed, disliked } = get()
-      change({
+      const { liked, playlists, followed, disliked, history } = get()
+      set({
         liked: applyListPatch(liked, patch.liked, (t) => t.id),
         playlists: applyListPatch(playlists, patch.playlists, (p) => p.id),
         followed: applyListPatch(followed, patch.followed, (a) => a.key),
         disliked: patch.disliked ? applyListPatch(disliked, patch.disliked, (t) => t.id) : disliked,
+        history: patch.history ? applyListPatch(history, patch.history, (t) => t.id).slice(0, HISTORY_LIMIT) : history,
         syncRev: Math.max(get().syncRev, patch.rev)
       })
+      // Сохраняем syncRev сразу, чтобы главный процесс не держал сверку на паузе.
+      persist(true)
     },
     async flush() {
       window.clearTimeout(saveTimer)

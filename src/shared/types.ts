@@ -106,6 +106,7 @@ export interface LibraryPatch {
   playlists: ListPatch<Playlist>
   followed: ListPatch<FollowedArtist>
   disliked: ListPatch<Track>
+  history?: ListPatch<Track>
 }
 
 export interface SyncStatus {
@@ -438,6 +439,16 @@ export interface Settings {
   reverb: number
   spatial8d: boolean
 
+  /** В микрофон (Soundpad, только ПК): устройство виртуального кабеля, микшер голоса, громкости и глобальная клавиша. */
+  soundpadOutput: string
+  soundpadMic: string
+  soundpadMixMic: boolean
+  soundpadVolume: number
+  soundpadMicGain: number
+  soundpadDucking: boolean
+  soundpadLocalMonitor: boolean
+  soundpadHotkey: string
+
   sources: Record<SearchSourceId, boolean>
   /** Нет записи: источник везде. */
   sourceScope: Partial<Record<SearchSourceId, SourceScope>>
@@ -528,6 +539,15 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: 1,
   reverb: 0,
   spatial8d: false,
+
+  soundpadOutput: '',
+  soundpadMic: 'default',
+  soundpadMixMic: true,
+  soundpadVolume: 0.75,
+  soundpadMicGain: 1,
+  soundpadDucking: true,
+  soundpadLocalMonitor: true,
+  soundpadHotkey: '',
 
   sources: { local: true, soundcloud: true, audius: true, deezer: true, apple: true },
   sourceScope: {},
@@ -696,6 +716,8 @@ export interface NoctaApi {
   reconnectSources(): Promise<{ soundcloud: boolean }>
   onWindowState(cb: (state: { maximized: boolean; pinned: boolean }) => void): () => void
   onTrayCommand(cb: (cmd: 'toggle' | 'next' | 'prev' | `seek:${number}`) => void): () => void
+  onSoundpadHotkey(cb: () => void): () => void
+  soundpadHotkeyStatus(): Promise<{ shortcut: string; registered: boolean }>
   setPlaybackState(state: PlaybackState): void
   openExternal(url: string): void
   showInFolder(path: string): void

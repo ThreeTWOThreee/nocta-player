@@ -29,6 +29,7 @@ import { ChatPage } from './pages/Chat'
 import { FriendPage, FriendPlaylistPage, FriendsPage } from './pages/Friends'
 import { FriendContextMenu } from './components/FriendMenu'
 import { AtmospherePanel } from './components/AtmospherePanel'
+import { SoundpadPanel } from './components/SoundpadPanel'
 import { PlaylistContextMenu } from './components/PlaylistMenu'
 import { StartupSplash } from './components/StartupSplash'
 import { ProfilePage } from './pages/Profile'
@@ -43,6 +44,7 @@ import { initPeers } from './lib/peer'
 import { initRoom } from './store/room'
 import { useFriends } from './store/friends'
 import { engine, initPlayer, usePlayer } from './store/player'
+import { initSoundpad } from './store/soundpad'
 import { useSettings } from './store/settings'
 import { toast, useUi } from './store/ui'
 import { openProfileLink } from './lib/profileLink'
@@ -256,6 +258,7 @@ export function App() {
   useEffect(() => {
     Promise.all([useSettings.getState().load(), useLibrary.getState().load()]).then(() => {
       initPlayer()
+      initSoundpad()
       usePlayer.getState().restoreSession()
       setReady(true)
       // Правка медиатеки с другого устройства того же аккаунта.
@@ -385,6 +388,7 @@ export function App() {
       {showMini && <MiniPlayer />}
       <EqPanel />
       <AtmospherePanel />
+      <SoundpadPanel />
       <TrackContextMenu />
       <PlaylistContextMenu />
       <PlaylistPicker />

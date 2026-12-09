@@ -5,6 +5,7 @@ import type { FriendEntry, FriendRequestEntry, LibraryData, LibraryPatch, LocalP
 import {
   docHash,
   emptyPatch,
+  fingerprint,
   listPatch,
   liveValues,
   mergeDocs,
@@ -29,13 +30,18 @@ const KIND = 30078
 const DOCS = ['library', 'friends', 'profile', 'activity'] as const
 type DocName = (typeof DOCS)[number]
 const PREFIX = 'nocta-sync'
-/** После правки: дать человеку доделать и отправить одним разом. */
-const LOCAL_DELAY_MS = 8000
-/** Другое устройство опубликовало: прочитать почти сразу. */
-const REMOTE_DELAY_MS = 1500
-/** На случай, если подписка пропустила событие. */
-const PERIOD_MS = 10 * 60_000
-const FIRST_DELAY_MS = 4000
+/** Почти мгновенная отправка правок: короткая пауза только чтобы склеить серию кликов. */
+const LOCAL_DELAY_MS = 500
+/** Другое устройство опубликовало: прочитать сразу. */
+const REMOTE_DELAY_MS = 200
+/** Страховочная сверка, если подписка на ретрансляторе оборвалась. */
+const PERIOD_MS = 60_000
+const FIRST_DELAY_MS = 600
+/** Сколько последних треков истории синхронизируется между устройствами. */
+const SYNC_HISTORY_LIMIT = 100
+/** Если окно не подтвердило правку за это время (например, ещё загружалось), отправляем её повторно. */
+const PATCH_RESEND_MS = 3500
+const REORDER_HEAD_KEYS = new Set(['history'])
 /** Предел картинок в одном документе, знаков data: около 1,5 МБ, это примерно 50 частей. */
 const IMAGES_MAX = 2_000_000
 
@@ -67,10 +73,15 @@ let running: Promise<void> | null = null
 let again = false
 let watching: { close(): void } | null = null
 let lastCreated = 0
-/** Правка медиатеки, уже отправленная окну в этом запуске. */
+/** Правка медиатеки, уже отправленная окну в этом запуске, и когда именно её отправили. */
 let sentRev = 0
-/** Изменения друзей приходят часто (статус пишет файл): синхронизация только если сами списки другие. */
+let sentAt = 0
+/** Изменения друзей/сессии приходят часто: синхронизация запускается только если синхронизируемые списки правда другие. */
 let friendsSignature = ''
+let librarySignature = ''
+/** Какие документы изменились локально или пришли с другого устройства: пусто = сверять все. */
+let dirtyDocs = new Set<DocName>()
+let fullSyncNeeded = false
 
 const nowSec = () => {
   // Адресуемое событие с тем же временем ретранслятор может не принять: время только растёт.
@@ -121,13 +132,13 @@ function newestBy(events: Event[]): Map<string, Event> {
 /** Документ с ретрансляторов. doc нет, если этот отпечаток уже учтён. null: документа ещё нет нигде. */
 async function fetchDoc(name: DocName): Promise<{ hash: string; doc?: SyncDoc } | null> {
   const me = currentPubkey()!
-  const heads = await queryOwn({ kinds: [KIND], authors: [me], '#d': [`${PREFIX}/${name}`] })
+  const heads = await queryOwn({ kinds: [KIND], authors: [me], '#d': [`${PREFIX}/${name}`] }, 2500)
   const head = newestBy(heads).get(`${PREFIX}/${name}`)
   const manifest = head ? open<Manifest>(head) : null
   if (!manifest || typeof manifest.h !== 'string' || !Number.isInteger(manifest.n) || manifest.n < 1 || manifest.n > 400) return null
   if (manifest.h === saved.remote[name]) return { hash: manifest.h }
   const tags = Array.from({ length: manifest.n }, (_, i) => `${PREFIX}/${name}/${i}`)
-  const parts = await queryOwn({ kinds: [KIND], authors: [me], '#d': tags }, 8000)
+  const parts = await queryOwn({ kinds: [KIND], authors: [me], '#d': tags }, 4500)
   const pieces: string[] = []
   for (const event of parts) {
     const part = open<{ h: string; i: number; p: string }>(event)
@@ -144,10 +155,14 @@ async function publishDoc(name: DocName, doc: SyncDoc, hash: string): Promise<vo
   const packed = deflateRawSync(Buffer.from(JSON.stringify(doc), 'utf8')).toString('base64')
   const pieces = splitChunks(packed)
   const sign = (d: string, content: string) => finalizeEvent({ kind: KIND, created_at: nowSec(), tags: [['d', d]], content }, sk)
-  // Сначала части, потом оглавление: читающий не увидит оглавление без частей.
-  for (const [i, p] of pieces.entries()) {
-    const accepted = await publishOwn(sign(`${PREFIX}/${name}/${i}`, seal({ h: hash, i, p })))
-    if (!accepted) throw new Error('ретрансляторы не приняли')
+  // Сначала части (пачками по 4 для скорости), потом оглавление: читающий не увидит оглавление без частей.
+  for (let start = 0; start < pieces.length; start += 4) {
+    const batch = pieces.slice(start, start + 4).map((p, offset) => {
+      const i = start + offset
+      return publishOwn(sign(`${PREFIX}/${name}/${i}`, seal({ h: hash, i, p })))
+    })
+    const results = await Promise.all(batch)
+    if (results.some((accepted) => !accepted)) throw new Error('ретрансляторы не приняли')
   }
   const manifest: Manifest = { h: hash, n: pieces.length, dev: deviceId(), at: Date.now() }
   if (!(await publishOwn(sign(`${PREFIX}/${name}`, seal(manifest))))) throw new Error('ретрансляторы не приняли')
@@ -155,21 +170,45 @@ async function publishDoc(name: DocName, doc: SyncDoc, hash: string): Promise<vo
 
 type Items = Record<string, [string, unknown][]>
 
+function libraryItemsOf(lib: LibraryData): Items {
+  return {
+    likes: lib.liked.map((t) => [t.id, t]),
+    playlists: lib.playlists.map((p) => [p.id, p]),
+    followed: (lib.followed ?? []).map((a) => [a.key, a]),
+    disliked: (lib.disliked ?? []).map((t) => [t.id, t]),
+    history: (lib.history ?? []).slice(0, SYNC_HISTORY_LIMIT).map((t) => [t.id, t])
+  }
+}
+
+function librarySig(lib: LibraryData | null): string {
+  if (!lib) return ''
+  return fingerprint({
+    liked: lib.liked,
+    playlists: lib.playlists,
+    followed: lib.followed ?? [],
+    disliked: lib.disliked ?? [],
+    history: (lib.history ?? []).slice(0, SYNC_HISTORY_LIMIT),
+    syncRev: lib.syncRev ?? 0
+  })
+}
+
 /** Что лежит на устройстве сейчас. null: сверять пока нельзя. */
 function localItems(name: DocName): Items | null {
   if (name === 'library') {
     const lib = hooks?.library()
     if (!lib) return null
-    const items: Items = {
-      likes: lib.liked.map((t) => [t.id, t]),
-      playlists: lib.playlists.map((p) => [p.id, p]),
-      followed: (lib.followed ?? []).map((a) => [a.key, a]),
-      disliked: (lib.disliked ?? []).map((t) => [t.id, t])
-    }
+    const items = libraryItemsOf(lib)
     // Окно ещё не сохранило нашу прошлую правку: его данные устарели, сверка приняла бы пришедшее за удалённое.
     if ((lib.syncRev ?? 0) < saved.rev) {
-      // Правку отправили в прошлом запуске, а окно закрылось раньше, чем сохранило её: отправляем заново.
-      if (sentRev !== saved.rev && saved.docs.library) void sendLibraryPatch(saved.docs.library, items, saved.rev)
+      // Если окно ещё загружалось или пропустило IPC, через пару секунд отправим правку заново, а не зависнем навсегда.
+      const stale = sentRev !== saved.rev || Date.now() - sentAt > PATCH_RESEND_MS
+      if (stale && saved.docs.library) {
+        if (!sendLibraryPatch(saved.docs.library, items, saved.rev)) {
+          // Списки уже совпадают с журналом (например, окно сохранилось без syncRev): разблокируем сверку.
+          saved.rev = lib.syncRev ?? 0
+          return items
+        }
+      }
       return null
     }
     return items
@@ -194,12 +233,25 @@ function sendLibraryPatch(doc: SyncDoc, items: Items, rev: number): boolean {
     liked: listPatch(doc.likes ?? {}, items.likes),
     playlists: listPatch(doc.playlists ?? {}, items.playlists),
     followed: listPatch(doc.followed ?? {}, items.followed),
-    disliked: listPatch(doc.disliked ?? {}, items.disliked)
+    disliked: listPatch(doc.disliked ?? {}, items.disliked),
+    history: listPatch(doc.history ?? {}, items.history)
   }
-  if (Object.values(patch).every(emptyPatch)) return false
+  const historyLive = liveValues(doc.history ?? {}) as { id?: string }[]
+  const historyMoved =
+    historyLive.length === items.history.length &&
+    historyLive.some((t, i) => t?.id !== items.history[i]?.[0])
+  if (Object.values(patch).every(emptyPatch) && !historyMoved) return false
   sentRev = rev
+  sentAt = Date.now()
   hooks?.sendLibrary({ rev, ...patch } as LibraryPatch)
   return true
+}
+
+/** Окно готово принимать правки: если патч ждал загрузки окна, отдаём его немедленно. */
+export function deliverPendingLibrary(): void {
+  const lib = hooks?.library()
+  if (!lib || !saved.docs.library || (lib.syncRev ?? 0) >= saved.rev) return
+  sendLibraryPatch(saved.docs.library, libraryItemsOf(lib), saved.rev)
 }
 
 async function applyLocal(name: DocName, doc: SyncDoc, items: Items): Promise<void> {
@@ -234,16 +286,35 @@ async function applyLocal(name: DocName, doc: SyncDoc, items: Items): Promise<vo
   hooks?.profileReplaced(next)
 }
 
+function ensureWatch(): void {
+  const me = currentPubkey()
+  if (!me || !status.on || watching) return
+  const startedAt = Math.max(0, Math.floor(Date.now() / 1000) - 60)
+  watching = watchOwn({ kinds: [KIND], authors: [me], '#d': DOCS.map((d) => `${PREFIX}/${d}`), since: startedAt }, (event) => {
+    const manifest = open<Manifest>(event)
+    if (!manifest || manifest.dev === deviceId()) return
+    const tag = dTag(event)
+    const name = tag.startsWith(`${PREFIX}/`) ? (tag.slice(PREFIX.length + 1) as DocName) : null
+    if (name && DOCS.includes(name)) dirtyDocs.add(name)
+    else fullSyncNeeded = true
+    schedule(REMOTE_DELAY_MS)
+  })
+}
+
 async function cycle(): Promise<void> {
   if (!currentPubkey()) return
+  ensureWatch()
+  const targets: DocName[] = fullSyncNeeded || dirtyDocs.size === 0 ? [...DOCS] : [...dirtyDocs]
+  dirtyDocs = new Set()
+  fullSyncNeeded = false
   setStatus({ state: 'busy' })
   const failed: string[] = []
-  for (const name of DOCS) {
+  for (const name of targets) {
     try {
       const items = localItems(name)
       if (!items) continue
       const now = Date.now()
-      let doc = observeDoc(saved.docs[name] ?? {}, items, now)
+      let doc = observeDoc(saved.docs[name] ?? {}, items, now, name === 'library' ? REORDER_HEAD_KEYS : undefined)
       const remote = await fetchDoc(name)
       if (remote?.doc) doc = mergeDocs(doc, remote.doc, now)
       await applyLocal(name, doc, items)
@@ -252,6 +323,7 @@ async function cycle(): Promise<void> {
       if (remote?.hash !== hash) await publishDoc(name, doc, hash)
       saved.remote[name] = hash
     } catch (e) {
+      dirtyDocs.add(name)
       failed.push(`${name}: ${(e as Error).message}`)
     }
   }
@@ -295,14 +367,15 @@ export function startSync(): void {
   const me = currentPubkey()
   if (!me || status.on) return
   setStatus({ on: true, state: 'idle' })
+  fullSyncNeeded = true
   schedule(FIRST_DELAY_MS)
-  period = setInterval(() => schedule(0), PERIOD_MS)
-  const startedAt = Math.floor(Date.now() / 1000)
-  watching = watchOwn({ kinds: [KIND], authors: [me], '#d': DOCS.map((d) => `${PREFIX}/${d}`), since: startedAt }, (event) => {
-    const manifest = open<Manifest>(event)
-    if (manifest && manifest.dev !== deviceId()) schedule(REMOTE_DELAY_MS)
-  })
+  period = setInterval(() => {
+    fullSyncNeeded = true
+    schedule(0)
+  }, PERIOD_MS)
+  ensureWatch()
   friendsSignature = JSON.stringify(friendsSyncItems())
+  librarySignature = librarySig(hooks?.library() ?? null)
 }
 
 export function stopSync(): void {
@@ -311,16 +384,24 @@ export function stopSync(): void {
   timer = period = null
   watching?.close()
   watching = null
+  dirtyDocs.clear()
+  fullSyncNeeded = false
   setStatus({ on: false, state: 'idle' })
 }
 
 /** «Синхронизировать сейчас» в настройках. */
 export function syncNow(): void {
+  fullSyncNeeded = true
   schedule(0)
 }
 
 export function libraryChanged(): void {
-  schedule()
+  if (!status.on) return
+  const sig = librarySig(hooks?.library() ?? null)
+  if (sig && sig === librarySignature) return
+  librarySignature = sig
+  dirtyDocs.add('library')
+  schedule(LOCAL_DELAY_MS)
 }
 
 export function friendsChanged(): void {
@@ -328,14 +409,21 @@ export function friendsChanged(): void {
   const signature = JSON.stringify(friendsSyncItems())
   if (signature === friendsSignature) return
   friendsSignature = signature
-  schedule()
+  dirtyDocs.add('friends')
+  schedule(LOCAL_DELAY_MS)
 }
 
-export const profileChanged = (): void => schedule()
+export const profileChanged = (): void => {
+  if (!status.on) return
+  dirtyDocs.add('profile')
+  schedule(LOCAL_DELAY_MS)
+}
 
 /** Выход из аккаунта: журнал стирается, на новом аккаунте он был бы чужим. */
 export async function forgetSync(): Promise<void> {
   stopSync()
   saved = { v: 1, rev: 0, docs: {}, remote: {} }
+  librarySignature = ''
+  friendsSignature = ''
   await file.write(saved)
 }

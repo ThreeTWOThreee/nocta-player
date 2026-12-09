@@ -43,7 +43,7 @@ let ambient: AtmosphereEngine | null = null
 let sleepTick = 0
 
 function getAmbient(): AtmosphereEngine {
-  ambient ??= new AtmosphereEngine(engine.ctx, engine.master, (active) => engine.setExternalActive(active))
+  ambient ??= new AtmosphereEngine(engine.ctx, engine.master, (active) => engine.setExternalActive(active, 'atmosphere'))
   return ambient
 }
 

@@ -13,6 +13,7 @@ import {
   Monitor,
   Palette,
   Plug,
+  Radio,
   RefreshCw,
   Search,
   Shield,
@@ -32,6 +33,7 @@ import { removeLegacyAccess } from '../lib/legacyAccess'
 import { applyTheme, changeTheme, changeUiStyle } from '../lib/theme'
 import { useLibrary } from '../store/library'
 import { useSettings } from '../store/settings'
+import { useSoundpad } from '../store/soundpad'
 import { toast, useUi } from '../store/ui'
 import { useRescan } from './Library'
 import { MOBILE, LINUX, ON_THIS_DEVICE, sourceNote } from '../lib/platform'
@@ -605,6 +607,8 @@ function AudioSection() {
   const crossfadeSec = useSettings((s) => s.settings.crossfadeSec)
   const update = useSettings((s) => s.update)
   const setEqOpen = useUi((s) => s.setEqOpen)
+  const setSoundpadOpen = useSoundpad((s) => s.setOpen)
+  const soundpadActive = useSoundpad((s) => s.active)
   return (
     <>
       <Group title="Вывод">
@@ -612,6 +616,21 @@ function AudioSection() {
         {!MOBILE && (
           <Row title="Устройство вывода">
             <OutputDevices />
+          </Row>
+        )}
+        {!MOBILE && (
+          <Row
+            title="В микрофон (Soundpad)"
+            hint="Воспроизводить музыку прямо в микрофон для Discord и игр, с подмешиванием вашего голоса и горячей клавишей"
+          >
+            <button
+              type="button"
+              className={`btn ${soundpadActive ? 'btn-primary' : ''}`}
+              onClick={() => setSoundpadOpen(true)}
+            >
+              <Radio size={15} />
+              {soundpadActive ? 'В эфире' : 'Настроить'}
+            </button>
           </Row>
         )}
         <BoolRow field="normalize" title="Выравнивание громкости" hint="Сглаживает разницу между треками" />

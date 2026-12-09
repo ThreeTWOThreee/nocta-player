@@ -83,14 +83,47 @@ export async function queryPublic(filter: Filter): Promise<Event[]> {
   return pool.querySync(EPHEMERAL_RELAYS, filter, { maxWait: 4000 })
 }
 
-/** Свои хранимые события (синхронизация устройств): на все ретрансляторы, true, если принял хотя бы один. */
-export async function publishOwn(event: Event): Promise<number> {
+/**
+ * Свои хранимые события (синхронизация устройств): на все ретрансляторы.
+ * Не ждём зависшие ретрансляторы по 10+ секунд: как только событие приняли минимум 2 ретранслятора
+ * (или прошёл короткий запас после первого ответа / общий таймаут), возвращаем результат,
+ * а остальные ретрансляторы дописываются в фоне.
+ */
+export async function publishOwn(event: Event, maxWait = 3500): Promise<number> {
   if (!pool) return 0
-  const results = await Promise.allSettled(pool.publish(allRelays(), event))
-  return results.filter((r) => r.status === 'fulfilled').length
+  const tasks = pool.publish(allRelays(), event)
+  if (!tasks.length) return 0
+  return new Promise<number>((resolve) => {
+    let accepted = 0
+    let settled = 0
+    let done = false
+    let grace: NodeJS.Timeout | null = null
+    const finish = () => {
+      if (done) return
+      done = true
+      clearTimeout(hardTimer)
+      if (grace) clearTimeout(grace)
+      resolve(accepted)
+    }
+    const hardTimer = setTimeout(finish, maxWait)
+    for (const p of tasks) {
+      p.then(
+        () => {
+          accepted++
+          settled++
+          if (accepted >= 2 || settled === tasks.length) finish()
+          else if (!grace) grace = setTimeout(finish, 900)
+        },
+        () => {
+          settled++
+          if (settled === tasks.length) finish()
+        }
+      )
+    }
+  })
 }
 
-export async function queryOwn(filter: Filter, maxWait = 6000): Promise<Event[]> {
+export async function queryOwn(filter: Filter, maxWait = 2500): Promise<Event[]> {
   if (!pool) return []
   return pool.querySync(allRelays(), filter, { maxWait })
 }

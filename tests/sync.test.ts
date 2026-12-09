@@ -79,6 +79,24 @@ test('документ: наблюдение и слияние по словар
   assert.equal(docHash(merged), docHash(mergeDocs(other, doc, 2000)))
 })
 
+test('история: повторное прослушивание старого трека поднимает его наверх на всех устройствах', () => {
+  const reorder = new Set(['history'])
+  const first = observeDoc({}, { history: items(t('b'), t('a')) }, 1000, reorder)
+  assert.deepEqual(liveValues(first.history).map(keyOf), ['b', 'a'])
+
+  // Пользователь снова включил старый трек «a» — он встал первым в локальной истории.
+  const replayed = observeDoc(first, { history: items(t('a'), t('b')) }, 2000, reorder)
+  assert.deepEqual(liveValues(replayed.history).map(keyOf), ['a', 'b'])
+  assert.notEqual(docHash(first), docHash(replayed))
+
+  // На втором устройстве объединение и патч тоже ставят «a» первым.
+  const merged = mergeDocs(first, replayed, 2000)
+  assert.deepEqual(liveValues(merged.history).map(keyOf), ['a', 'b'])
+  const patch = listPatch(merged.history, items(t('b'), t('a')))
+  const applied = applyListPatch([t('b'), t('a')], patch, keyOf)
+  assert.deepEqual(applied.map(keyOf), ['a', 'b'])
+})
+
 test('части: текст режется и собирается обратно', () => {
   const text = 'x'.repeat(70_001)
   const parts = splitChunks(text)

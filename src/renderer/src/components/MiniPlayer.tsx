@@ -6,6 +6,7 @@ import { PlayButton, ProgressBar, RepeatButton, ShuffleButton, useCurrentTrack, 
 import { Cover, IconButton, PreviewChip } from './ui'
 import { PlayingSource } from './SourceMark'
 import { useSizeMenu } from './SizeMenu'
+import { SoundpadButton } from './SoundpadPanel'
 import { VinylRecord } from './Vinyl'
 import { MOBILE } from '../lib/platform'
 
@@ -69,6 +70,7 @@ export function MiniPlayer() {
           <ShuffleButton iconSize={17} className="mini-wide" />
         </div>
         <div className="mini-right">
+          <SoundpadButton />
           {!lean && (
             <IconButton label="Звук и эквалайзер" active={eqOpen} onClick={() => setEqOpen(!eqOpen)}>
               <SlidersHorizontal size={17} />

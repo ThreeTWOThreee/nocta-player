@@ -267,7 +267,7 @@ export function AccountPanel() {
       <div className="account-row">
         <div>
           <strong>Синхронизация</strong>
-          <small>Лайки, плейлисты, подписки, статистика активности, друзья и профиль. {syncText(sync)}</small>
+          <small>Лайки, плейлисты, история, подписки, статистика активности, друзья и профиль. {syncText(sync)}</small>
         </div>
         <button type="button" className="btn" disabled={sync.state === 'busy'} onClick={() => void window.nocta.syncNow()}>
           <RefreshCw size={15} className={sync.state === 'busy' ? 'spin' : ''} />

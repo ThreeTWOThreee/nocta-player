@@ -124,6 +124,8 @@ export function buildApi(t: Transport): NoctaApi {
     reconnectSources: () => call('reconnectSources'),
     onWindowState: (cb) => listen('window-state', cb),
     onTrayCommand: (cb) => listen('tray-command', cb),
+    onSoundpadHotkey: (cb) => listen('soundpad-hotkey', cb),
+    soundpadHotkeyStatus: () => call('soundpadHotkeyStatus'),
     setPlaybackState: (state) => send('playback-state', state),
     openExternal: (url) => send('open-external', url),
     showInFolder: (path) => send('show-in-folder', path),

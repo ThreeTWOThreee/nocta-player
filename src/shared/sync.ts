@@ -37,17 +37,33 @@ export function fingerprint(value: unknown): string {
 /**
  * Сверяет журнал с тем, что сейчас лежит на устройстве. Новое и изменённое получает время now,
  * исчезнувшее помечается удалённым. Порядок списка сохраняется через since: первый элемент самый новый.
+ * reorderHead: если первый элемент списка уже был в журнале ниже, поднять его наверх (для истории прослушиваний).
  */
-export function observe<T>(map: SyncMap<T>, items: [string, T][], now: number): SyncMap<T> {
+export function observe<T>(map: SyncMap<T>, items: [string, T][], now: number, opts?: { reorderHead?: boolean }): SyncMap<T> {
   const out: SyncMap<T> = {}
   const present = new Set<string>()
+  let maxSince = -Infinity
+  if (opts?.reorderHead) {
+    for (const entry of Object.values(map)) {
+      if (!entry.del && entry.since > maxSince) maxSince = entry.since
+    }
+  }
   items.forEach(([key, value], index) => {
     if (present.has(key)) return
     present.add(key)
     const h = fingerprint(value)
     const old = map[key]
-    if (old && !old.del && old.h === h) out[key] = old
-    else out[key] = { v: value, h, at: now, since: old && !old.del ? old.since : now - index }
+    if (old && !old.del && old.h === h) {
+      if (opts?.reorderHead && index === 0 && old.since < maxSince) {
+        const nextSince = Math.max(now, maxSince + 1)
+        out[key] = { v: value, h, at: nextSince, since: nextSince }
+      } else {
+        out[key] = old
+      }
+    } else {
+      const baseSince = opts?.reorderHead && index === 0 && maxSince >= now ? maxSince + 1 : now - index
+      out[key] = { v: value, h, at: now, since: old && !old.del ? old.since : baseSince }
+    }
   })
   for (const [key, old] of Object.entries(map)) {
     if (present.has(key)) continue
@@ -88,9 +104,16 @@ export function liveValues<T>(map: SyncMap<T>): T[] {
 
 export type SyncDoc = Record<string, SyncMap<unknown>>
 
-export function observeDoc(doc: SyncDoc, current: Record<string, [string, unknown][]>, now: number): SyncDoc {
+export function observeDoc(
+  doc: SyncDoc,
+  current: Record<string, [string, unknown][]>,
+  now: number,
+  reorderHeadKeys?: ReadonlySet<string>
+): SyncDoc {
   const out: SyncDoc = {}
-  for (const [name, items] of Object.entries(current)) out[name] = observe(doc[name] ?? {}, items, now)
+  for (const [name, items] of Object.entries(current)) {
+    out[name] = observe(doc[name] ?? {}, items, now, reorderHeadKeys?.has(name) ? { reorderHead: true } : undefined)
+  }
   return out
 }
 

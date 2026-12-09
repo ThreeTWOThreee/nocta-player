@@ -12,6 +12,7 @@ import { useSettings } from '../store/settings'
 import { useUi } from '../store/ui'
 import { ArtistLinks } from './ArtistLinks'
 import { AtmosphereButton } from './AtmospherePanel'
+import { SoundpadButton } from './SoundpadPanel'
 import { DislikeButton, LikeButton, ProgressBar, useCurrentTrack } from './Controls'
 import { Cover, IconButton } from './ui'
 
@@ -542,6 +543,7 @@ export function StagePlayer({ track, onExit }: { track: Track; onExit(): void })
               <LikeButton />
               <DislikeButton />
               <AtmosphereButton />
+              <SoundpadButton />
               <IconButton label="Добавить в плейлист" onClick={() => openPicker([track])}>
                 <ListPlus size={18} />
               </IconButton>

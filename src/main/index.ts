@@ -7,6 +7,7 @@ import {
   app,
   BrowserWindow,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   nativeImage,
@@ -79,7 +80,17 @@ import {
 import { readCensus, sendCensus } from './friends/census'
 import { announceRoom, approveDevice, cancelLogin, findDevice, findRoom, newRoomCode, startLogin } from './friends/account'
 import { currentPubkey, deviceId, forgetIdentity, importSecret, parseRecoveryKey, recoveryKey, secretKey } from './friends/identity'
-import { forgetSync, friendsChanged, initSync, libraryChanged, profileChanged as syncProfileChanged, startSync, syncNow, syncStatus } from './sync'
+import {
+  deliverPendingLibrary,
+  forgetSync,
+  friendsChanged,
+  initSync,
+  libraryChanged,
+  profileChanged as syncProfileChanged,
+  startSync,
+  syncNow,
+  syncStatus
+} from './sync'
 import { spotifyCancel, spotifyConnect, spotifyConnected, spotifyDisconnect, spotifySearch, spotifyStatus } from './spotifyAccount'
 import { legacyAccessInstalled, removeLegacyAccess } from './legacyAccess'
 import { findLyrics } from './lyrics'
@@ -353,6 +364,31 @@ function syncPresence(): void {
   updateFriendsPlayback(playback)
 }
 
+let registeredSoundpadHotkey = ''
+
+function syncSoundpadHotkey(): { shortcut: string; registered: boolean } {
+  if (typeof globalShortcut?.register !== 'function') return { shortcut: '', registered: false }
+  if (registeredSoundpadHotkey) {
+    try {
+      globalShortcut.unregister(registeredSoundpadHotkey)
+    } catch {
+      // уже снято
+    }
+    registeredSoundpadHotkey = ''
+  }
+  const shortcut = (settings.soundpadHotkey || '').trim()
+  if (!shortcut) return { shortcut: '', registered: false }
+  try {
+    const ok = globalShortcut.register(shortcut, () => {
+      win?.webContents.send('soundpad-hotkey')
+    })
+    if (ok) registeredSoundpadHotkey = shortcut
+    return { shortcut, registered: ok }
+  } catch {
+    return { shortcut, registered: false }
+  }
+}
+
 async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
   const prev = settings
   settings = mergeSettings({ ...settings, ...patch })
@@ -363,6 +399,7 @@ async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
     sendWindowState()
   }
   if (prev.closeToTray !== settings.closeToTray) updateTray()
+  if (prev.soundpadHotkey !== settings.soundpadHotkey) syncSoundpadHotkey()
   const friendsFields = ['privateMode', 'friendsShowOnline', 'friendsSearchable'] as const
   if (friendsFields.some((key) => prev[key] !== settings[key])) friendsPrivacyChanged()
   const shown = ['discordPresence', 'onlineShareListening', 'privateMode'] as const
@@ -672,8 +709,15 @@ const handlers = {
   },
   accountRecoveryKey: async () => recoveryKey(),
   accountLogout: async (wipe: boolean) => logout(wipe === true),
-  syncStatus: async () => syncStatus(),
+  syncStatus: async () => {
+    deliverPendingLibrary()
+    return syncStatus()
+  },
   syncNow: async () => syncNow(),
+  soundpadHotkeyStatus: async () => ({
+    shortcut: settings.soundpadHotkey || '',
+    registered: Boolean(registeredSoundpadHotkey && registeredSoundpadHotkey === settings.soundpadHotkey)
+  }),
 
 
   activity: async () => activitySummary(),
@@ -859,7 +903,18 @@ async function startApp(): Promise<void> {
   fs.rm(path.join(app.getPath('userData'), 'claude-key.json'), { force: true }, () => {})
   local.loadIndex()
   registerProtocol()
+  // Доступ к микрофону и выбору аудиовыхода для функции «В микрофон» (Soundpad) на ПК.
+  const ses = session?.defaultSession
+  if (ses && typeof ses.setPermissionRequestHandler === 'function') {
+    ses.setPermissionRequestHandler((_wc, permission, callback) => {
+      callback(permission === 'media' || permission === 'speaker-selection')
+    })
+  }
+  if (ses && typeof ses.setPermissionCheckHandler === 'function') {
+    ses.setPermissionCheckHandler((_wc, permission) => permission === 'media' || permission === 'speaker-selection')
+  }
   registerIpc()
+  syncSoundpadHotkey()
   registerLinks()
   nativeTheme.on('updated', () => win?.webContents.send('system-theme', nativeTheme.shouldUseDarkColors))
   onOutage((label) => win?.webContents.send('source-down', label))
@@ -958,6 +1013,7 @@ app.on('second-instance', (_e, argv) => {
 app.on('before-quit', () => {
   quitting = true
   if (!primary) return
+  if (typeof globalShortcut?.unregisterAll === 'function') globalShortcut.unregisterAll()
   friendsGoodbye()
   stopActivity()
 })
