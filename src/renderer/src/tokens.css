@@ -20,17 +20,23 @@
   --radius: 12px;
   --radius-l: 18px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Мягкая демпфированная пружина без резкого перелёта и дребезга. */
-  --spring: linear(
-    0, 0.012, 0.048 2.5%, 0.175, 0.345 7.5%, 0.665 14%, 0.875 20.5%, 0.985 27.5%, 1.028 34%, 1.035 39%,
-    1.024 46%, 1.008 55%, 0.999 66%, 1
-  );
+  /* Мягкая демпфированная пружина; в Chrome 103 Android WebView используется cubic-bezier, в Chrome 113+ — linear(). */
+  --spring: cubic-bezier(0.34, 1.35, 0.64, 1);
   --fast: 170ms;
   --normal: 280ms;
   --slow: 440ms;
   --titlebar: 38px;
   --rail: 72px;
   color-scheme: dark;
+}
+
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(
+      0, 0.012, 0.048 2.5%, 0.175, 0.345 7.5%, 0.665 14%, 0.875 20.5%, 0.985 27.5%, 1.028 34%, 1.035 39%,
+      1.024 46%, 1.008 55%, 0.999 66%, 1
+    );
+  }
 }
 
 :root[data-motion='fast'] {
@@ -309,8 +315,10 @@ button:disabled {
     transform var(--normal) var(--spring);
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--hover);
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    background: var(--hover);
+  }
 }
 
 .btn:active:not(:disabled) {
@@ -324,10 +332,12 @@ button:disabled {
   color: var(--bg);
 }
 
-.btn-primary:hover:not(:disabled),
-.btn-light:hover:not(:disabled) {
-  background: var(--text);
-  opacity: 0.88;
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled),
+  .btn-light:hover:not(:disabled) {
+    background: var(--text);
+    opacity: 0.88;
+  }
 }
 
 .btn-danger {
@@ -336,8 +346,10 @@ button:disabled {
   color: #fff;
 }
 
-.btn-danger:hover:not(:disabled) {
-  background: #b91c1c;
+@media (hover: hover) {
+  .btn-danger:hover:not(:disabled) {
+    background: #b91c1c;
+  }
 }
 
 /* Смена темы волной: именованные слои тут только мешали бы единой маске. */

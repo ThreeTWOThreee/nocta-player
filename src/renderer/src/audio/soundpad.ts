@@ -40,6 +40,7 @@ function rmsLevel(analyser: AnalyserNode, buf: Uint8Array<ArrayBuffer>): number 
 
 export class SoundpadEngine {
   private active = false
+  private startSeq = 0
   private config: SoundpadConfig | null = null
 
   private musicGain: GainNode | null = null
@@ -75,6 +76,7 @@ export class SoundpadEngine {
 
   async start(cfg: SoundpadConfig): Promise<{ micWarning?: string }> {
     this.stop()
+    const seq = ++this.startSeq
     if (!cfg.outputDeviceId) throw new Error('Выберите виртуальное устройство вывода (например, CABLE Input).')
 
     const sinkEl = document.createElement('audio') as SinkAudioElement
@@ -83,6 +85,7 @@ export class SoundpadEngine {
     }
 
     if (this.ctx.state === 'suspended') await this.ctx.resume()
+    if (seq !== this.startSeq) return {}
 
     const musicGain = this.ctx.createGain()
     const duckGain = this.ctx.createGain()
@@ -118,17 +121,35 @@ export class SoundpadEngine {
     sinkEl.muted = false
     sinkEl.volume = 1
 
-    try {
-      await sinkEl.setSinkId(cfg.outputDeviceId)
-      await sinkEl.play()
-    } catch (e) {
-      // Освобождаем узлы при сбое устройства
+    const cleanupLocal = () => {
       try {
+        sinkEl.pause()
+        sinkEl.srcObject = null
         this.musicTap.disconnect(musicGain)
+        musicGain.disconnect()
+        duckGain.disconnect()
+        mixBus.disconnect()
+        limiter.disconnect()
       } catch {
         // уже отключён
       }
+    }
+
+    try {
+      await sinkEl.setSinkId(cfg.outputDeviceId)
+      if (seq !== this.startSeq) {
+        cleanupLocal()
+        return {}
+      }
+      await sinkEl.play()
+    } catch (e) {
+      cleanupLocal()
       throw new Error(`Не удалось открыть устройство вывода: ${(e as Error).message}`)
+    }
+
+    if (seq !== this.startSeq) {
+      cleanupLocal()
+      return {}
     }
 
     this.musicGain = musicGain
@@ -252,7 +273,7 @@ export class SoundpadEngine {
     if (patch.mixMic !== undefined || patch.micDeviceId !== undefined) {
       if (!next.mixMic) {
         this.detachMic()
-      } else if (!this.micStream || patch.micDeviceId !== prev.micDeviceId) {
+      } else if ((!prev.mixMic && next.mixMic) || (patch.micDeviceId !== undefined && patch.micDeviceId !== prev.micDeviceId)) {
         try {
           await this.attachMic(next.micDeviceId, next.micGain)
         } catch (e) {
@@ -274,6 +295,7 @@ export class SoundpadEngine {
   }
 
   stop(): void {
+    this.startSeq++
     window.clearInterval(this.duckTimer)
     this.duckTimer = 0
     this.duckingNow = false

@@ -196,7 +196,7 @@
 
 /* Панель с содержимым */
 
-:root[data-ui='nebula']:not([data-mobile]) .stage {
+:root[data-ui='nebula']:not([data-mobile]):not([data-stage='on']) .stage {
   position: relative;
   display: flex;
   flex: 1;
@@ -213,7 +213,7 @@
   z-index: 1;
 }
 
-:root[data-ui='nebula']:not([data-mobile]) .page {
+:root[data-ui='nebula']:not([data-mobile]):not([data-stage='on']) .page {
   padding: 76px 40px 40px;
 }
 

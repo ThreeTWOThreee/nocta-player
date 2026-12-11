@@ -10,6 +10,7 @@ import * as audius from './providers/audius'
 import * as deezer from './providers/deezer'
 import * as soundcloud from './providers/soundcloud'
 import * as spotify from './providers/spotify'
+import * as yandex from './providers/yandex'
 
 export function remoteUrl(url: string): string {
   return mediaUrl('remote', `/stream?u=${encodeURIComponent(url)}`)
@@ -100,6 +101,7 @@ async function findPreview(track: Track, settings: Settings): Promise<ResolvedSt
 export async function findCover(track: Track, settings: Settings): Promise<Partial<Track> | null> {
   const query = matchQuery(track)
   const lookups: [boolean, () => Promise<Track[]>][] = [
+    [settings.sources.yandex, () => yandex.searchTracks(query, 5)],
     [settings.sources.deezer, () => deezer.searchTracks(query, 5)],
     [settings.sources.apple, () => apple.searchTracks(query, 5)]
   ]
@@ -138,7 +140,8 @@ export async function findSources(track: Track, settings: Settings): Promise<Tra
         return pickOptions(track, list.filter((c) => c.source === source))
       })
   )
-  const own = track.source === 'external' || track.source === 'spotify' ? findLocal(track) : track
+  const catalogOnly = track.source === 'external' || track.source === 'spotify' || track.source === 'yandex' || track.source === 'youtube'
+  const own = catalogOnly ? findLocal(track) : track
   const all = new Map([...(own ? [own] : []), ...found.flat()].map((t) => [t.id, t]))
   return [...all.values()].sort((a, b) => Number(Boolean(a.previewOnly)) - Number(Boolean(b.previewOnly)))
 }

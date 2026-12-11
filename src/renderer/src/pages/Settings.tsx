@@ -249,7 +249,8 @@ const UI_STYLES: [UiStyle, string, string][] = [
   ['aura', 'Aura', 'Стекло над светом обложки, который дышит в такт музыке'],
   ['liquid', 'Liquid', 'Жидкое стекло как на айфоне: вкладки и плеер капсулами внизу'],
   ['vinyl', 'Vinyl', 'Проигрыватель: обложка крутится пластинкой, её можно крутить рукой'],
-  ['bloom', 'Bloom', 'Шёлковый mesh-свет, 3D-карусель обложек микса, мягкое стекло без рамок']
+  ['bloom', 'Bloom', 'Шёлковый mesh-свет, 3D-карусель обложек микса, мягкое стекло без рамок'],
+  ['studio', 'Studio', 'Hi-Fi мастеринг-дека: верхняя консоль, сплит-главная и стерео VU-метр']
 ]
 
 /** Схема интерфейса из простых фигур: в цветах текущей темы, чтобы было видно, как он ляжет на неё. */
@@ -290,6 +291,28 @@ function UiPreview({ id }: { id: UiStyle }) {
         <i className="up-sleeve" />
         <i className="up-record" />
         <i className="up-arm" />
+      </span>
+    )
+  }
+  if (id === 'studio') {
+    return (
+      <span className="ui-preview is-studio" aria-hidden="true">
+        <span className="up-st-top">
+          <i className="is-on" />
+          <i />
+          <i />
+        </span>
+        <span className="up-st-split">
+          <span className="up-st-deck">
+            <i />
+          </span>
+          <span className="up-st-queue">
+            <i />
+            <i />
+            <i />
+          </span>
+        </span>
+        <i className="up-st-bar" />
       </span>
     )
   }
@@ -484,7 +507,7 @@ function AppearanceSection() {
   const s = useSettings((state) => state.settings)
   const update = useSettings((state) => state.update)
   const showThemes = useVisible('Тема оформления день ночь светлая тёмная своя')
-  const showUi = useVisible('Интерфейс вид Original Nebula')
+  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Bloom Studio')
   const custom = s.customTheme
   return (
     <>

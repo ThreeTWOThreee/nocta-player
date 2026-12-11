@@ -29,6 +29,7 @@ import { canAnimate, useExit } from '../lib/transitions'
 import { Avatar, displayName } from '../pages/Profile'
 import { useLibrary } from '../store/library'
 import { useFriends } from '../store/friends'
+import { usePlayer } from '../store/player'
 import { useSettings } from '../store/settings'
 import { MOBILE } from '../lib/platform'
 import { useLightKind } from './Aura'
@@ -180,7 +181,17 @@ function inSection(section: Route['name'], name: Route['name']): boolean {
   )
 }
 
-function RailButton({ item, onPick, labeled = MOBILE }: { item: NavItem; onPick?: () => void; labeled?: boolean }) {
+function RailButton({
+  item,
+  onPick,
+  labeled = MOBILE,
+  prefix
+}: {
+  item: NavItem
+  onPick?: () => void
+  labeled?: boolean
+  prefix?: string
+}) {
   const name = useUi((s) => s.route.name)
   const navigate = useUi((s) => s.navigate)
   const active = inSection(item.route.name, name)
@@ -201,7 +212,8 @@ function RailButton({ item, onPick, labeled = MOBILE }: { item: NavItem; onPick?
         onPick?.()
       }}
     >
-      <Icon size={21} fill={active && item.filled ? 'currentColor' : 'none'} strokeWidth={active ? 2.6 : 2} aria-hidden />
+      {prefix && <span className="studio-rail-idx">{prefix}</span>}
+      <Icon size={prefix ? 16 : 21} fill={active && item.filled ? 'currentColor' : 'none'} strokeWidth={active ? 2.5 : 2} aria-hidden />
       {requests > 0 && <span className="rail-badge">{requests}</span>}
       {labeled && <span className="rail-label">{item.label}</span>}
     </button>
@@ -462,6 +474,32 @@ function BloomRail() {
   )
 }
 
+/** Studio на компьютере: верхняя архитектурная консоль навигации с нумерованными вкладками. */
+function StudioRail() {
+  const settings = MORE.find((item) => item.route.name === 'settings')!
+  const playing = usePlayer((s) => s.playing)
+  return (
+    <nav className="rail studio-rail" aria-label="Разделы">
+      <div className="studio-rail-brand" aria-hidden="true">
+        <i className={`studio-led ${playing ? 'is-on' : ''}`} />
+        <span>STUDIO</span>
+      </div>
+      <div className="studio-rail-nav">
+        {MAIN.map((item, i) => (
+          <RailButton key={item.label} item={item} labeled prefix={String(i + 1).padStart(2, '0')} />
+        ))}
+      </div>
+      <div className="studio-rail-right">
+        {MORE.filter((item) => item !== settings).map((item) => (
+          <RailButton key={item.label} item={item} labeled={false} />
+        ))}
+        <ProfileButton labeled={false} />
+        <RailButton item={settings} labeled={false} />
+      </div>
+    </nav>
+  )
+}
+
 export function Rail() {
   const ready = useSettings((s) => s.ready)
   const uiStyle = useSettings((s) => s.settings.uiStyle)
@@ -472,6 +510,7 @@ export function Rail() {
   if (uiStyle === 'aura' && !MOBILE) return <AuraRail />
   if (uiStyle === 'liquid' && !MOBILE) return <LiquidRail />
   if (uiStyle === 'bloom' && !MOBILE) return <BloomRail />
+  if (uiStyle === 'studio' && !MOBILE) return <StudioRail />
   return (
     <nav className="rail" aria-label="Разделы">
       {/* Главная наверху, как было до 0.13: на телефоне группы растворяются в одну строку. */}

@@ -25,6 +25,7 @@ import { SoundpadButton } from '../components/SoundpadPanel'
 import { CommentsPanel } from '../components/Comments'
 import { RoomBar } from '../components/RoomBar'
 import { StagePlayer } from '../components/StagePlayer'
+import { StudioDeck } from '../components/Studio'
 import { VinylDeck } from '../components/Vinyl'
 import { useCurrentTrack, DislikeButton, LikeButton, PlayButton, ProgressBar, Transport, Visualizer, VolumeControl } from '../components/Controls'
 import { Cover, EmptyState, IconButton, PreviewChip } from '../components/ui'
@@ -53,6 +54,7 @@ export function PlayerPage() {
   // «Больше кнопок» и «Меньше кнопок» меняют саму настройку: вид плеера помнится между страницами и запусками.
   const lean = useSettings((s) => s.settings.playerLayout === 'minimal')
   const vinyl = useSettings((s) => s.settings.uiStyle === 'vinyl')
+  const studio = useSettings((s) => s.settings.uiStyle === 'studio')
   const testMode = useSettings((s) => s.settings.testPlayerMode)
   const updateSettings = useSettings((s) => s.update)
   const setLayout = (playerLayout: 'full' | 'minimal') => animateMorph('player-morph', () => updateSettings({ playerLayout }))
@@ -101,8 +103,8 @@ export function PlayerPage() {
     <div className="page player-page">
       <div className="player-top">
         <div className="player-art">
-          {/* Vinyl: вместо обложки проигрыватель, пластинку можно крутить рукой. */}
-          {vinyl ? <VinylDeck track={track} /> : <Cover src={track.cover} alt={track.title} className="player-cover" />}
+          {/* Vinyl: проигрыватель пластинок; Studio: мастеринг-дека с VU-метром. */}
+          {vinyl ? <VinylDeck track={track} /> : studio ? <StudioDeck track={track} /> : <Cover src={track.cover} alt={track.title} className="player-cover" />}
           {!lean && (
             <div className="player-art-actions">
               <LikeButton overlay />

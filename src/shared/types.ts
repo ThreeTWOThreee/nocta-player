@@ -7,7 +7,7 @@ import { DEFAULT_CUSTOM_THEME, type CustomTheme, type ThemeId } from './themes.t
 
 export type { CustomTheme, ThemeId }
 
-export type SourceId = 'local' | 'soundcloud' | 'audius' | 'deezer' | 'apple' | 'spotify' | 'external'
+export type SourceId = 'local' | 'soundcloud' | 'yandex' | 'youtube' | 'audius' | 'deezer' | 'apple' | 'spotify' | 'external'
 export type SearchSourceId = Exclude<SourceId, 'external' | 'spotify'>
 
 /** Где источник даёт треки: в ленте рекомендаций, в поиске или везде. Звук для игры он ищет всегда, пока включён. */
@@ -217,8 +217,8 @@ export interface HomeFeed {
   soundcloud: Track[]
   trending: Track[]
   chart: Track[]
-  /** Откуда взята русская подборка: Apple Music, либо SoundCloud, если Apple выключен или не ответил. */
-  chartSource?: 'apple' | 'soundcloud'
+  /** Откуда взята русская подборка: Яндекс Музыка, Apple Music либо SoundCloud. */
+  chartSource?: 'yandex' | 'apple' | 'soundcloud'
   errors: string[]
 }
 
@@ -397,8 +397,9 @@ export type MotionMode = 'smooth' | 'fast' | 'off' | 'system'
  * Liquid: жидкое стекло как на айфоне, вкладки капсулой снизу, плеер капсулой над ними.
  * Vinyl: проигрыватель пластинок, обложка крутится пластинкой, на главной ящик с пластинками.
  * Bloom: современный Spatial/Silk стиль с шёлковым светом обложки, 3D CoverFlow на Главной и мягким стеклом без рамок.
+ * Studio: Hi-Fi мастеринг-дека с верхней консолью, сплит-плеером, стерео VU-метром и строгой архитектурной сеткой.
  */
-export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'bloom'
+export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'bloom' | 'studio'
 
 export interface Settings {
   theme: ThemeId
@@ -549,7 +550,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundpadLocalMonitor: true,
   soundpadHotkey: '',
 
-  sources: { local: true, soundcloud: true, audius: true, deezer: true, apple: true },
+  sources: { local: true, soundcloud: true, yandex: true, youtube: true, audius: true, deezer: true, apple: true },
   sourceScope: {},
   searchExclude: [],
   spotifySearch: true,
@@ -584,6 +585,8 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SOURCE_META: Record<SourceId, { name: string; color: string; note: string }> = {
   local: { name: 'Мои файлы', color: '#a1a1aa', note: 'Файлы на компьютере' },
   soundcloud: { name: 'SoundCloud', color: '#ff5500', note: 'Полные треки' },
+  yandex: { name: 'Яндекс Музыка', color: '#ffcc00', note: 'Каталог и чарт России, звук ищется в других источниках' },
+  youtube: { name: 'YouTube Music', color: '#ff0033', note: 'Каталог, звук ищется в других источниках' },
   audius: { name: 'Audius', color: '#a855f7', note: 'Полные треки' },
   deezer: { name: 'Deezer', color: '#a238ff', note: 'Каталог и превью 30 сек' },
   apple: { name: 'Apple Music', color: '#fb5c74', note: 'Каталог и превью 30 сек' },

@@ -185,7 +185,7 @@ export function socialKey(track: { title: string; artist: string }): string {
   return `${keyPart(artist)}|${keyPart(track.title.replace(EDITION, ''))}`
 }
 
-const SHAREABLE = new Set<string>(['soundcloud', 'audius', 'deezer', 'apple', 'spotify', 'external'])
+const SHAREABLE = new Set<string>(['soundcloud', 'yandex', 'youtube', 'audius', 'deezer', 'apple', 'spotify', 'external'])
 /** У этих источников идентификатор это «исполнитель|название», а не номер в сервисе. */
 const NAMED_BY_TEXT = new Set<string>(['spotify', 'external'])
 

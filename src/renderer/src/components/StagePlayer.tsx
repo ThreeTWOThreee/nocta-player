@@ -31,16 +31,25 @@ export function StageBackdrop() {
   )
 }
 
-/** Живой виджет громкости и частотных столбиков (как в видео из примера). */
+const AUDIO_BAR_COUNT = 14
+
+/** Живой виджет громкости и частотных столбиков: обновляется на GPU через scaleY без перерисовок React. */
 function AudioWidget() {
   const playing = usePlayer((s) => s.playing)
-  const [db, setDb] = useState(0)
-  const [bars, setBars] = useState<number[]>(() => Array(14).fill(8))
+  const motion = useSettings((s) => s.settings.motion)
+  const dbRef = useRef<HTMLElement>(null)
+  const barRefs = useRef<(HTMLElement | null)[]>([])
 
   useEffect(() => {
-    if (!playing) {
-      setDb(0)
-      setBars(Array(14).fill(8))
+    const reset = () => {
+      if (dbRef.current) dbRef.current.textContent = '—'
+      for (let i = 0; i < AUDIO_BAR_COUNT; i++) {
+        const el = barRefs.current[i]
+        if (el) el.style.transform = 'scaleY(0.1)'
+      }
+    }
+    if (!playing || !canAnimate()) {
+      reset()
       return
     }
     const bins = new Uint8Array(engine.analyser.frequencyBinCount)
@@ -52,20 +61,22 @@ function AudioWidget() {
         return
       }
       raf = requestAnimationFrame(tick)
-      if (now - last < 55) return
+      if (now - last < 50) return
       last = now
       engine.analyser.getByteFrequencyData(bins)
       let sum = 0
-      const step = Math.max(1, Math.floor(bins.length / 2 / 14))
-      const next: number[] = []
-      for (let i = 0; i < 14; i++) {
+      const step = Math.max(1, Math.floor(bins.length / 2 / AUDIO_BAR_COUNT))
+      for (let i = 0; i < AUDIO_BAR_COUNT; i++) {
         const v = bins[i * step] ?? 0
         sum += v
-        next.push(Math.max(10, Math.round((v / 255) * 100)))
+        const scale = Math.max(0.1, Math.min(1, v / 255))
+        const el = barRefs.current[i]
+        if (el) el.style.transform = `scaleY(${scale.toFixed(3)})`
       }
-      const avg = sum / 14
-      setDb(avg > 2 ? Math.min(99, Math.round(38 + (avg / 255) * 56)) : 0)
-      setBars(next)
+      const avg = sum / AUDIO_BAR_COUNT
+      if (dbRef.current) {
+        dbRef.current.textContent = avg > 2 ? String(Math.min(99, Math.round(38 + (avg / 255) * 56))) : '—'
+      }
     }
     const start = () => {
       if (!document.hidden && !raf) raf = requestAnimationFrame(tick)
@@ -76,7 +87,7 @@ function AudioWidget() {
       document.removeEventListener('visibilitychange', start)
       cancelAnimationFrame(raf)
     }
-  }, [playing])
+  }, [playing, motion])
 
   return (
     <div className="stage-widget-inner">
@@ -85,12 +96,18 @@ function AudioWidget() {
         <span>Звук</span>
       </div>
       <div className="stage-w-big">
-        <strong>{db > 0 ? db : '—'}</strong>
+        <strong ref={dbRef}>—</strong>
         <small>децибел</small>
       </div>
       <div className="stage-w-bars" aria-hidden="true">
-        {bars.map((h, i) => (
-          <i key={i} style={{ height: `${h}%` }} />
+        {Array.from({ length: AUDIO_BAR_COUNT }, (_, i) => (
+          <i
+            key={i}
+            ref={(el) => {
+              barRefs.current[i] = el
+            }}
+            style={{ transform: 'scaleY(0.1)' }}
+          />
         ))}
       </div>
     </div>
@@ -216,7 +233,7 @@ function TimerWidget() {
         {mins}:{String(secs).padStart(2, '0')}.<em>{String(centi).padStart(2, '0')}</em>
       </div>
       <div className="stage-w-meter">
-        <i style={{ width: `${pct}%` }} />
+        <i style={{ transform: `scaleX(${(pct / 100).toFixed(4)})` }} />
       </div>
       <small className="stage-w-sub">из {formatDuration(duration * 1000)}</small>
     </div>

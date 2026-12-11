@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { formatTime } from '../lib/format'
+import { canAnimate } from '../lib/transitions'
 import { useLibrary } from '../store/library'
 import { engine, usePlayer, useTime } from '../store/player'
 import { useSettings } from '../store/settings'
@@ -191,14 +192,21 @@ const BARS_PER_SIDE = 30
 export function Visualizer() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const playing = usePlayer((s) => s.playing)
-  const enabled = useSettings((s) => s.settings.visualizer && s.settings.motion !== 'off')
+  const cover = usePlayer((s) => s.queue[s.index]?.cover)
+  const visualizer = useSettings((s) => s.settings.visualizer)
+  const motion = useSettings((s) => s.settings.motion)
+  const theme = useSettings((s) => s.settings.theme)
+  const accent = useSettings((s) => s.settings.accent)
+  const uiStyle = useSettings((s) => s.settings.uiStyle)
+  const enabled = visualizer && canAnimate()
 
   useEffect(() => {
     const el = canvas.current
     if (!el || !enabled || !playing) return
     const ctx = el.getContext('2d')!
     const bins = new Uint8Array(engine.analyser.frequencyBinCount)
-    const color = getComputedStyle(el).color
+    let color = getComputedStyle(el).color
+    let frame = 0
     let raf = 0
     let last = 0
 
@@ -210,6 +218,8 @@ export function Visualizer() {
       raf = requestAnimationFrame(draw)
       if (now - last < 33) return
       last = now
+      // Раз в ~1с перечитываем цвет (обложка или тема могли обновить --accent асинхронно).
+      if (++frame % 30 === 0) color = getComputedStyle(el).color
       const dpr = window.devicePixelRatio || 1
       // Размер холста целый: при дробном масштабе сравнение никогда не сходилось бы и холст пересоздавался каждый кадр.
       const w = Math.round(el.clientWidth * dpr)
@@ -243,7 +253,7 @@ export function Visualizer() {
       cancelAnimationFrame(raf)
       ctx.clearRect(0, 0, el.width, el.height)
     }
-  }, [enabled, playing])
+  }, [enabled, playing, motion, theme, accent, uiStyle, cover])
 
   return <canvas ref={canvas} className="visualizer" aria-hidden="true" />
 }

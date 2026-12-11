@@ -100,7 +100,7 @@ export function BloomCoverFlow({
       <div className="bloom-stage">
         {slots.map(({ offset, idx, track }) => (
           <button
-            key={`${offset}-${track.id}`}
+            key={`${idx}-${track.id}`}
             type="button"
             className={`bloom-card is-pos-${offset < 0 ? `m${-offset}` : offset}`}
             aria-label={`${track.title} — ${track.artist}`}

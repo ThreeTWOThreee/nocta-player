@@ -344,8 +344,10 @@
     inset 0 0 0 1px var(--aura-edge-soft);
 }
 
-:root[data-ui='aura'] .btn:not(.btn-primary):not(.btn-light):not(.btn-danger):hover:not(:disabled) {
-  background: var(--aura-glass-strong);
+@media (hover: hover) {
+  :root[data-ui='aura'] .btn:not(.btn-primary):not(.btn-light):not(.btn-danger):hover:not(:disabled) {
+    background: var(--aura-glass-strong);
+  }
 }
 
 :root[data-ui='aura'] .tabs {

@@ -28,6 +28,7 @@ interface AtmosphereState {
   fire: number
   ocean: number
   muffle: number
+  sleepMinutes: number | null
   sleepEndsAt: number | null
   sleepLeftSec: number
 
@@ -41,18 +42,23 @@ interface AtmosphereState {
 
 let ambient: AtmosphereEngine | null = null
 let sleepTick = 0
+let sleepRestoreTimer = 0
 
 function getAmbient(): AtmosphereEngine {
   ambient ??= new AtmosphereEngine(engine.ctx, engine.master, (active) => engine.setExternalActive(active, 'atmosphere'))
   return ambient
 }
 
-function stopSleepTicker(): void {
+function stopSleepTicker(restoreGain = true): void {
   if (sleepTick) {
     window.clearInterval(sleepTick)
     sleepTick = 0
   }
-  engine.setSleepGain(1)
+  if (sleepRestoreTimer) {
+    window.clearTimeout(sleepRestoreTimer)
+    sleepRestoreTimer = 0
+  }
+  if (restoreGain) engine.setSleepGain(1)
 }
 
 export const useAtmosphere = create<AtmosphereState>((set, get) => ({
@@ -62,6 +68,7 @@ export const useAtmosphere = create<AtmosphereState>((set, get) => ({
   fire: 0,
   ocean: 0,
   muffle: 0,
+  sleepMinutes: null,
   sleepEndsAt: null,
   sleepLeftSec: 0,
 
@@ -100,23 +107,29 @@ export const useAtmosphere = create<AtmosphereState>((set, get) => ({
   },
 
   setSleepTimer(minutes) {
-    stopSleepTicker()
+    stopSleepTicker(true)
     if (!minutes || minutes <= 0) {
-      set({ sleepEndsAt: null, sleepLeftSec: 0 })
+      set({ sleepMinutes: null, sleepEndsAt: null, sleepLeftSec: 0 })
       return
     }
     const endsAt = Date.now() + minutes * 60_000
-    set({ sleepEndsAt: endsAt, sleepLeftSec: minutes * 60 })
+    set({ sleepMinutes: minutes, sleepEndsAt: endsAt, sleepLeftSec: minutes * 60 })
     toast(`Таймер сна на ${minutes} мин (плавное затухание)`)
 
     sleepTick = window.setInterval(() => {
       const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))
       if (left <= 15 && left > 0) engine.setSleepGain(left / 15)
       if (left <= 0) {
-        stopSleepTicker()
+        // Сначала глушим музыку и фон, а громкость sleepGain возвращаем после затухания, чтобы не было скачка.
+        stopSleepTicker(false)
+        engine.setSleepGain(0)
         if (usePlayer.getState().playing) engine.pause()
         get().resetAll()
-        set({ sleepEndsAt: null, sleepLeftSec: 0 })
+        sleepRestoreTimer = window.setTimeout(() => {
+          sleepRestoreTimer = 0
+          engine.setSleepGain(1)
+        }, 550)
+        set({ sleepMinutes: null, sleepEndsAt: null, sleepLeftSec: 0 })
         toast('Таймер сна остановил музыку. Спокойной ночи!')
         return
       }

@@ -375,7 +375,11 @@ export function dismissInvite(from: string): void {
   useRoomInvites.setState({ list: useRoomInvites.getState().list.filter((x) => x.from !== from) })
 }
 
+let roomInitialized = false
+
 export function initRoom(): void {
+  if (roomInitialized) return
+  roomInitialized = true
   window.nocta.onFriendsRoom(onMessage)
   // Участник не управляет сам: трек, паузу и перемотку ведёт ведущий. «В очередь» уходит ведущему, если он разрешил.
   setPlaybackBlocker((action, tracks) => {

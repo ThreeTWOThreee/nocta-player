@@ -126,7 +126,11 @@ function tick(): void {
   }
 }
 
+let peersInitialized = false
+
 export function initPeers(): void {
+  if (peersInitialized) return
+  peersInitialized = true
   window.nocta.onFriendsHello((from) => {
     lastHello.set(from, Date.now())
     // «Я в сети» по живому каналу не приходит: раз пришло, друг перезапустился, и наш канал мёртв.

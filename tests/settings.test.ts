@@ -73,6 +73,7 @@ test('интерфейс: по умолчанию Original, Nebula и Aura со�
   assert.equal(mergeSettings({ uiStyle: 'liquid' }).uiStyle, 'liquid')
   assert.equal(mergeSettings({ uiStyle: 'vinyl' }).uiStyle, 'vinyl')
   assert.equal(mergeSettings({ uiStyle: 'bloom' }).uiStyle, 'bloom')
+  assert.equal(mergeSettings({ uiStyle: 'studio' }).uiStyle, 'studio')
   // Verse заменён обратно на Vinyl, старые экспериментальные темы мигрируют в Bloom.
   assert.equal(mergeSettings({ uiStyle: 'verse' } as never).uiStyle, 'vinyl')
   assert.equal(mergeSettings({ uiStyle: 'kino' } as never).uiStyle, 'bloom')
@@ -88,10 +89,12 @@ test('своя тема: принимаются только цвета #rrggbb'
 })
 
 test('источники: неизвестные отбрасываются, новые включены по умолчанию', () => {
-  const s = mergeSettings({ sources: { soundcloud: false, youtube: true }, sourceScope: { deezer: 'feed', youtube: 'feed', apple: 'x' }, searchExclude: ['audius', 'youtube', 'audius'] } as never)
+  const s = mergeSettings({ sources: { soundcloud: false, vk: true }, sourceScope: { deezer: 'feed', vk: 'feed', apple: 'x' }, searchExclude: ['audius', 'vk', 'audius'] } as never)
   assert.equal(s.sources.soundcloud, false)
+  assert.equal(s.sources.yandex, true)
+  assert.equal(s.sources.youtube, true)
   assert.equal(s.sources.apple, true)
-  assert.equal('youtube' in s.sources, false)
+  assert.equal('vk' in s.sources, false)
   assert.deepEqual(s.sourceScope, { deezer: 'feed' })
   assert.deepEqual(s.searchExclude, ['audius'])
 })

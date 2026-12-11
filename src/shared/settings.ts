@@ -15,7 +15,7 @@ const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
 const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {
   motion: ['smooth', 'fast', 'off', 'system'],
   playerLayout: ['full', 'minimal'],
-  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'bloom'],
+  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'bloom', 'studio'],
   liquidTint: ['clear', 'tinted'],
   vinylRpm: ['33', '45'],
   activityAudience: ['nobody', 'friends'],

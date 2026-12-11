@@ -19,19 +19,22 @@ export const SOUNDPAD_HOTKEYS: { id: string; label: string }[] = [
 
 export const VB_CABLE_URL = 'https://vb-audio.com/Cable/'
 
+/** Приоритетные виртуальные кабели для автоподбора (VB-Cable, VoiceMeeter, BlackHole). */
+const PREFERRED_OUTPUT_PATTERNS = [/\bcable[\s-]*input\b/i, /\bvb-?audio\b/i, /\bvoicemeeter\b/i, /\bblackhole\b/i]
+
 /** Типичные названия виртуальных аудиоустройств воспроизведения, которые связаны с виртуальным микрофоном. */
 const VIRTUAL_OUTPUT_PATTERNS = [
-  /\bcable[\s-]*input\b/i,
-  /\bvb-?audio\b/i,
-  /\bvoicemeeter\b/i,
+  ...PREFERRED_OUTPUT_PATTERNS,
   /\bvirtual\s*(?:audio|cable|mic|microphone|sink|null)/i,
   /\bline\s*\d+\s*\(.*virtual/i,
   /\bsteelseries\s+sonar\b.*\bmic/i,
-  /\bblackhole\b/i,
   /\bnull\s*sink\b/i,
   /\bloopback\b/i,
   /\bvac\b/i
 ]
+
+/** Устройства вывода, которые называют себя «Virtual Audio», но не являются сквозным кабелем без запущенной программы. */
+const EXCLUDED_OUTPUT_PATTERNS = [/\bhitpaw\b/i, /\bsteam\s+streaming\b/i]
 
 /** Устройства ввода, которые сами являются виртуальным выходом кабеля или системным микшером (вызывают эхо-петлю). */
 const LOOPBACK_INPUT_PATTERNS = [
@@ -48,7 +51,15 @@ const LOOPBACK_INPUT_PATTERNS = [
 ]
 
 export function isVirtualCableOutput(label: string): boolean {
+  if (EXCLUDED_OUTPUT_PATTERNS.some((re) => re.test(label))) return false
   return VIRTUAL_OUTPUT_PATTERNS.some((re) => re.test(label))
+}
+
+function outputTier(label: string): number {
+  if (EXCLUDED_OUTPUT_PATTERNS.some((re) => re.test(label))) return 2
+  if (PREFERRED_OUTPUT_PATTERNS.some((re) => re.test(label))) return 0
+  if (VIRTUAL_OUTPUT_PATTERNS.some((re) => re.test(label))) return 1
+  return 2
 }
 
 export function isLoopbackInput(label: string): boolean {
@@ -59,9 +70,9 @@ export function isLoopbackInput(label: string): boolean {
 export function sortSoundpadOutputs(devices: AudioDeviceOption[]): AudioDeviceOption[] {
   const usable = devices.filter((d) => d.kind === 'audiooutput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
   return [...usable].sort((a, b) => {
-    const va = isVirtualCableOutput(a.label) ? 0 : 1
-    const vb = isVirtualCableOutput(b.label) ? 0 : 1
-    if (va !== vb) return va - vb
+    const ta = outputTier(a.label)
+    const tb = outputTier(b.label)
+    if (ta !== tb) return ta - tb
     return a.label.localeCompare(b.label, 'ru')
   })
 }

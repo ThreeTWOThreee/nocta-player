@@ -245,6 +245,11 @@ export function SoundpadPanel() {
                 </option>
               ))}
             </select>
+            {hasVirtualCable && (
+              <small className="sp-hotkey-note">
+                В Discord, игре или Windows выберите микрофон <b>CABLE Output</b> (выход вашего кабеля).
+              </small>
+            )}
           </label>
 
           <div className={`atmo-row ${s.soundpadVolume > 0.01 ? 'is-on' : ''}`}>

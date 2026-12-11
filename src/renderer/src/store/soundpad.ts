@@ -110,7 +110,7 @@ export const useSoundpad = create<SoundpadState>((set, get) => ({
       const currentMicExists = s.soundpadMic === 'default' || inputs.some((d) => d.deviceId === s.soundpadMic)
       if (!currentMicExists || s.soundpadMic === 'default') {
         const recMic = pickRecommendedMic(inputs)
-        if (recMic && s.soundpadMic === 'default') patch.soundpadMic = recMic.deviceId
+        if (recMic) patch.soundpadMic = recMic.deviceId
       }
       if (Object.keys(patch).length) await useSettings.getState().update(patch)
 
@@ -203,14 +203,22 @@ export const useSoundpad = create<SoundpadState>((set, get) => ({
   syncFromSettings() {
     const s = useSettings.getState().settings
     const { active, musicMuted, outputs, inputs } = get()
-    set({ feedbackWarning: computeFeedback(outputs, inputs) })
+    const feedback = computeFeedback(outputs, inputs)
+    set({ feedbackWarning: feedback })
     if (!active) return
     engine.setLocalMonitor(s.soundpadLocalMonitor)
+    if (feedback) {
+      const msg = 'Выбран виртуальный кабель как микрофон — подмешивание голоса приостановлено, чтобы не было эха.'
+      set({ error: msg })
+      toast(msg, 'error')
+    } else if (get().error) {
+      set({ error: null })
+    }
     void getEngine()
       .update({
         outputDeviceId: s.soundpadOutput,
         micDeviceId: s.soundpadMic,
-        mixMic: s.soundpadMixMic,
+        mixMic: feedback ? false : s.soundpadMixMic,
         musicVolume: s.soundpadVolume,
         micGain: s.soundpadMicGain,
         ducking: s.soundpadDucking,

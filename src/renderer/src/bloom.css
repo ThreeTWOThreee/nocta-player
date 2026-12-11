@@ -208,8 +208,10 @@
   box-shadow: 0 28px 60px -14px rgba(var(--bloom-1), 0.55), 0 0 0 1px rgba(255, 255, 255, 0.2);
 }
 
-.bloom-card.is-pos-0:hover {
-  transform: translate3d(0, -4px, 52px) scale(1.09);
+@media (hover: hover) {
+  .bloom-card.is-pos-0:hover {
+    transform: translate3d(0, -4px, 52px) scale(1.09);
+  }
 }
 
 .bloom-card.is-pos-m1 {
@@ -258,9 +260,11 @@
   transition: transform 220ms var(--ease), background 220ms var(--ease);
 }
 
-.bloom-arrow:hover {
-  transform: scale(1.08);
-  background: rgba(255, 255, 255, 0.2);
+@media (hover: hover) {
+  .bloom-arrow:hover {
+    transform: scale(1.08);
+    filter: brightness(1.08);
+  }
 }
 
 .bloom-arrow.is-prev {
@@ -334,9 +338,11 @@
   transition: transform 240ms var(--ease), filter 240ms var(--ease);
 }
 
-.bloom-play:hover {
-  transform: translateY(-2px) scale(1.02);
-  filter: brightness(1.08);
+@media (hover: hover) {
+  .bloom-play:hover {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.08);
+  }
 }
 
 .bloom-pill-btn {
@@ -351,12 +357,14 @@
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 220ms var(--ease), background 220ms var(--ease);
+  transition: transform 220ms var(--ease), filter 220ms var(--ease);
 }
 
-.bloom-pill-btn:hover {
-  transform: scale(1.07);
-  background: rgba(255, 255, 255, 0.18);
+@media (hover: hover) {
+  .bloom-pill-btn:hover {
+    transform: scale(1.07);
+    filter: brightness(1.08);
+  }
 }
 
 /* Все остальные вкладки, карточки и страницы в Bloom — без жёстких рамок, только мягкое стекло */

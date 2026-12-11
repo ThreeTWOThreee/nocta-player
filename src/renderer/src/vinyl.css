@@ -76,6 +76,11 @@
   color: #1d1305;
 }
 
+:root[data-ui='vinyl'][data-kind='light'] .btn-primary,
+:root[data-ui='vinyl'][data-kind='light'] .vinyl-start {
+  color: #ffffff;
+}
+
 :root[data-ui='vinyl'] .card-cover,
 :root[data-ui='vinyl'] .collection-cover {
   border-radius: 6px;

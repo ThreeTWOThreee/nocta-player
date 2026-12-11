@@ -45,6 +45,19 @@ export function cardName(card: FriendCard, pubkey?: string): string {
   return card.name || card.nick || (pubkey ? `Друг ${shortKey(pubkey)}` : 'Без имени')
 }
 
+let friendsListenersBound = false
+let preparedImagesFor = ''
+
+function prepareShare(key: string): void {
+  if (key === preparedImagesFor) return
+  preparedImagesFor = key
+  void window.nocta
+    .friendsProfile()
+    .then((p) => prepareShareImages(p, key))
+    .then((images) => window.nocta.friendsShareImages(images))
+    .catch(() => (preparedImagesFor = ''))
+}
+
 export const useFriends = create<FriendsStore>((set, get) => {
   const run = async (action: () => Promise<FriendsState>): Promise<boolean> => {
     try {
@@ -73,22 +86,13 @@ export const useFriends = create<FriendsStore>((set, get) => {
     async init() {
       const [first, profile] = await Promise.all([window.nocta.friendsState(), window.nocta.friendsProfile()])
       set({ ...first, profile, ready: true })
-      let preparedFor = ''
-      // Копии картинок для друзей готовит окно: оно читает WebP, а главный процесс нет.
-      const prepare = (key: string) => {
-        if (key === preparedFor) return
-        preparedFor = key
-        void window.nocta
-          .friendsProfile()
-          .then((p) => prepareShareImages(p, key))
-          .then((images) => window.nocta.friendsShareImages(images))
-          .catch(() => (preparedFor = ''))
-      }
-      prepare(first.imagesKey)
+      prepareShare(first.imagesKey)
+      if (friendsListenersBound) return
+      friendsListenersBound = true
       // Профиль пришёл с другого устройства того же аккаунта.
       window.nocta.onFriendsProfile((profile) => set({ profile }))
       window.nocta.onFriendsChanged((state) => {
-        prepare(state.imagesKey)
+        prepareShare(state.imagesKey)
         const known = new Set(get().incoming.map((r) => r.pubkey))
         state.incoming
           .filter((r) => !known.has(r.pubkey))

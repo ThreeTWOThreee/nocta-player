@@ -12,7 +12,8 @@ import { toast, useUi } from '../store/ui'
 import { sourceNote } from '../lib/platform'
 
 const DEBOUNCE_MS = 350
-const LINK_PATTERN = /^(https?:\/\/|www\.|spotify:(?:track|album|playlist):)|(spotify|soundcloud|deezer|audius)\.[a-z]+\//i
+const LINK_PATTERN =
+  /^(https?:\/\/|www\.|spotify:(?:track|album|playlist):)|(spotify|soundcloud|deezer|audius|music\.yandex|youtube|youtu)\.[a-z]+\//i
 
 /**
  * Шторка «Где искать»: галочки включённых источников. Снятый источник не получает поисковых запросов,
@@ -183,6 +184,11 @@ export function SearchPage() {
       try {
         const sections = await window.nocta.search(q)
         if (id === requestId.current) setResults(sections)
+      } catch (e) {
+        if (id === requestId.current) {
+          setResults([])
+          toast((e as Error).message || 'Не удалось выполнить поиск', 'error')
+        }
       } finally {
         if (id === requestId.current) setLoading(false)
       }

@@ -5,6 +5,8 @@ import * as audius from '../providers/audius'
 import * as deezer from '../providers/deezer'
 import * as soundcloud from '../providers/soundcloud'
 import * as spotify from '../providers/spotify'
+import * as yandex from '../providers/yandex'
+import * as youtube from '../providers/youtube'
 import { hostIs, parseSpotifyTrackIds } from './parsers'
 
 const FILE_HINT = 'Подойдёт файл CSV/TXT или список «Исполнитель - Название» на вкладке «Текст».'
@@ -59,8 +61,13 @@ export async function importFromUrl(
     if (!on.apple) throw SOURCE_OFF('Apple Music')
     return { playlists: [await apple.importByUrl(url.href)] }
   }
-  if (['music.yandex.ru', 'music.yandex.com', 'music.yandex.by'].some((d) => hostIs(host, d))) {
-    throw new SourceError(`Яндекс Музыка пока не подключена. ${FILE_HINT}`)
+  if (['music.yandex.ru', 'music.yandex.com', 'music.yandex.by', 'music.yandex.kz', 'music.yandex.uz'].some((d) => hostIs(host, d))) {
+    if (!on.yandex) throw SOURCE_OFF('Яндекс Музыка')
+    return { playlists: [await yandex.importByUrl(url.href)] }
+  }
+  if (host === 'youtu.be' || hostIs(host, 'youtube.com')) {
+    if (!on.youtube) throw SOURCE_OFF('YouTube Music')
+    return { playlists: [await youtube.importByUrl(url.href)] }
   }
   if (host === 'vk.com' || host === 'vk.ru') {
     throw new SourceError(`VK Музыка пока не подключена. ${FILE_HINT}`)

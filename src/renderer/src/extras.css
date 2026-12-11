@@ -197,8 +197,10 @@
   font-size: 14.5px;
 }
 
-.pl-menu-items button:hover:not(:disabled) {
-  background: var(--hover);
+@media (hover: hover) {
+  .pl-menu-items button:hover:not(:disabled) {
+    background: var(--hover);
+  }
 }
 
 .pl-menu-items button:disabled {
@@ -375,9 +377,11 @@
   transition: background 200ms var(--ease), border-color 200ms var(--ease), transform 200ms var(--ease);
 }
 
-.atmo-preset:hover {
-  background: var(--hover-strong);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .atmo-preset:hover {
+    background: var(--hover-strong);
+    transform: translateY(-1px);
+  }
 }
 
 .atmo-preset.is-on {
@@ -402,7 +406,7 @@
   gap: 12px;
   padding: 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--hover);
   border: 1px solid var(--line);
 }
 
@@ -449,7 +453,7 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--hover);
   border: 1px solid var(--line);
 }
 
@@ -491,8 +495,10 @@
   transition: background 180ms var(--ease), border-color 180ms var(--ease);
 }
 
-.atmo-sleep-pills button:hover {
-  background: var(--hover-strong);
+@media (hover: hover) {
+  .atmo-sleep-pills button:hover {
+    background: var(--hover-strong);
+  }
 }
 
 .atmo-sleep-pills button.is-on {
@@ -665,7 +671,7 @@
   gap: 8px;
   padding: 11px 13px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--hover);
   border: 1px solid var(--line);
 }
 
@@ -793,7 +799,7 @@
   padding: 0 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--bg-surface);
+  background: var(--bg-raised);
   color: var(--text);
   font-size: 12.5px;
   outline: none;

@@ -115,11 +115,25 @@ export function resetConnection(): void {
   discovering = null
 }
 
-/** Лёгкая проверка доступности SoundCloud без ожидания кэша. */
+/** Лёгкая проверка доступности SoundCloud реальным сетевым запросом (без кэшированного ответа). */
 export async function checkConnection(): Promise<boolean> {
   resetConnection()
   try {
-    await getClientId()
+    const id = await getClientId()
+    const probe = async (cid: string) =>
+      net.fetch(`${API}/search/tracks?q=a&limit=1&client_id=${encodeURIComponent(cid)}`, {
+        headers: { 'user-agent': USER_AGENT, accept: 'application/json' },
+        signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS)
+      })
+    let res = await probe(id)
+    if (res.status === 401 || res.status === 403) {
+      res.body?.cancel().catch(() => {})
+      clientId = null
+      const fresh = await getClientId()
+      res = await probe(fresh)
+    }
+    res.body?.cancel().catch(() => {})
+    if (!res.ok) return false
     reportUp(LABEL)
     return true
   } catch {

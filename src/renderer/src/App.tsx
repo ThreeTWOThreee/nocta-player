@@ -6,6 +6,7 @@ import { NebulaSmoke, TopSearch } from './components/Nebula'
 import { AuraSky } from './components/Aura'
 import { BloomCanvas } from './components/Bloom'
 import { LiquidLight, LiquidWall } from './components/Liquid'
+import { StudioBackdrop } from './components/Studio'
 import { StageBackdrop } from './components/StagePlayer'
 import { MOBILE } from './lib/platform'
 import {
@@ -256,13 +257,14 @@ export function App() {
   }, [asleep])
 
   useEffect(() => {
+    let alive = true
+    const offSync = window.nocta.onSyncLibrary((patch) => useLibrary.getState().applySync(patch))
     Promise.all([useSettings.getState().load(), useLibrary.getState().load()]).then(() => {
+      if (!alive) return
       initPlayer()
       initSoundpad()
       usePlayer.getState().restoreSession()
       setReady(true)
-      // Правка медиатеки с другого устройства того же аккаунта.
-      window.nocta.onSyncLibrary((patch) => useLibrary.getState().applySync(patch))
       void useAccount.getState().init()
       void useFriends.getState().init().then(() => {
         initPeers()
@@ -270,6 +272,10 @@ export function App() {
       })
       void offerLegacyAccessCleanup()
     })
+    return () => {
+      alive = false
+      offSync()
+    }
   }, [])
 
   // Кнопка «Назад» Android: шаг по истории страниц, на первой странице программа сворачивается.
@@ -370,6 +376,8 @@ export function App() {
           <LiquidWall />
         ) : uiStyle === 'bloom' ? (
           <BloomCanvas />
+        ) : uiStyle === 'studio' ? (
+          <StudioBackdrop />
         ) : (
           <Ambient />
         ))}

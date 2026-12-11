@@ -21,6 +21,7 @@ import {
   X
 } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { splitArtists } from '../../../shared/recommend'
 import { EQ_BANDS, EQ_PRESETS, type ImportProgress, type ImportResult, type Track } from '../../../shared/types'
 import { lightBackdrop } from '../lib/color'
@@ -43,7 +44,8 @@ const MENU_ARTISTS = 3
 export function Toasts() {
   const toasts = useUi((s) => s.toasts)
   const dismiss = useUi((s) => s.dismissToast)
-  return (
+  if (!toasts.length) return null
+  return createPortal(
     <div className="toasts" role="status" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className={`toast ${t.kind === 'error' ? 'toast-error' : ''}`}>
@@ -54,7 +56,8 @@ export function Toasts() {
           </IconButton>
         </div>
       ))}
-    </div>
+    </div>,
+    document.body
   )
 }
 
@@ -299,6 +302,8 @@ export function PlaylistPicker() {
 type ImportTab = 'link' | 'file' | 'text'
 
 const LINK_SOURCES = [
+  ['Яндекс Музыка', 'плейлисты, альбомы и треки'],
+  ['YouTube Music', 'плейлисты, альбомы и треки (и ссылки youtu.be)'],
   ['Spotify', 'публичные плейлисты до 100 треков, альбомы, треки'],
   ['Закрытый Spotify', 'выделите трек в приложении Spotify, нажмите Ctrl+A и Ctrl+C и вставьте сюда'],
   ['SoundCloud', 'плейлисты, профили, лайки, треки'],

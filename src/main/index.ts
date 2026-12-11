@@ -103,6 +103,8 @@ import * as audius from './providers/audius'
 import * as deezer from './providers/deezer'
 import * as soundcloud from './providers/soundcloud'
 import * as spotify from './providers/spotify'
+import * as yandex from './providers/yandex'
+import * as youtube from './providers/youtube'
 import { findCover, findSources, resolveTrack, streamOf } from './resolver'
 import { BUILD_DISCORD_APP_ID } from '../shared/build'
 import { detectSetupMode, startSetup } from './setup'
@@ -228,7 +230,6 @@ function createWindow(): void {
   }
   win.on('minimize', visibility(true))
   win.on('hide', visibility(true))
-  ipcMain.on('window-asleep', () => collectGarbage?.())
   win.on('restore', visibility(false))
   win.on('show', visibility(false))
   win.on('focus', () => syncActivity())
@@ -452,6 +453,12 @@ async function search(query: string): Promise<SearchSection[]> {
   if (on.soundcloud) {
     tasks.push(run('soundcloud', () => soundcloud.searchTracks(query), () => soundcloud.searchArtists(query)))
   }
+  if (on.yandex) {
+    tasks.push(run('yandex', () => yandex.searchTracks(query), () => yandex.searchArtists(query)))
+  }
+  if (on.youtube) {
+    tasks.push(run('youtube', () => youtube.searchTracks(query), () => youtube.searchArtists(query)))
+  }
   // Spotify: с подключённым OAuth — официальный поиск Web API; без входа — публичный каталог (артисты и хиты) с воспроизведением через SoundCloud/Audius или превью.
   if (settings.spotifySearch) {
     tasks.push(run('spotify', () => (spotifyConnected() ? spotifySearch(query) : searchSpotifyPublic(query))))
@@ -462,9 +469,17 @@ async function search(query: string): Promise<SearchSection[]> {
   return Promise.all(tasks)
 }
 
-/** Без Apple или если он не ответил, русская подборка собирается из популярных плейлистов SoundCloud. */
+/** Чарт России: сначала Яндекс Музыка (100 свежих русских треков), затем Apple Music, иначе SoundCloud. */
 async function russianChart(): Promise<Pick<HomeFeed, 'chart' | 'chartSource'>> {
   const on = sourcesFor(settings, 'feed')
+  if (on.yandex) {
+    try {
+      const chart = await yandex.russianChart()
+      if (chart.length) return { chart, chartSource: 'yandex' }
+    } catch (e) {
+      if (!on.apple && !on.soundcloud) throw e
+    }
+  }
   if (on.apple) {
     try {
       const chart = await apple.russianChart()
@@ -893,6 +908,7 @@ function registerIpc(): void {
   ipcMain.on('open-external', (_e, url: string) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url)
   })
+  ipcMain.on('window-asleep', () => collectGarbage?.())
   ipcMain.on('show-in-folder', (_e, p: unknown) => {
     if (typeof p === 'string' && path.isAbsolute(p)) shell.showItemInFolder(p)
   })

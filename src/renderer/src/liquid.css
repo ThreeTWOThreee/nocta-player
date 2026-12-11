@@ -462,6 +462,19 @@
   transition: transform var(--normal) var(--spring);
 }
 
+:root[data-ui='liquid'][data-kind='light'] .liquid-hero-text h1 {
+  color: var(--text);
+  text-shadow: none;
+}
+
+:root[data-ui='liquid'][data-kind='light'] .liquid-hero-text p {
+  color: var(--text-2);
+}
+
+:root[data-ui='liquid'][data-kind='light'] .liquid-round {
+  color: var(--text);
+}
+
 .liquid-play {
   display: grid;
   place-items: center;

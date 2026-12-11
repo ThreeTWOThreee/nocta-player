@@ -21,6 +21,8 @@ import * as audius from './providers/audius'
 import * as deezer from './providers/deezer'
 import * as soundcloud from './providers/soundcloud'
 import * as spotify from './providers/spotify'
+import * as yandex from './providers/yandex'
+import * as youtube from './providers/youtube'
 import { JsonFile } from './store'
 
 const DAY_MS = 86_400_000
@@ -232,6 +234,18 @@ const LOADERS: Loaders = {
     if (!id) return null
     const [tracks, albums] = await Promise.all([settled(() => apple.artistSongs(id), []), settled(() => apple.artistAlbums(id), [])])
     return { id, tracks, albums, picture: albums[0]?.cover }
+  },
+  yandex: async (name, known) => {
+    const id = known ?? (await yandex.findArtist(name))?.sourceId
+    if (!id) return null
+    const [page, albums] = await Promise.all([yandex.artistPage(id), settled(() => yandex.artistAlbums(id, name), [])])
+    return fromPage(id, page, albums)
+  },
+  youtube: async (name, known) => {
+    const id = known ?? (await youtube.findArtist(name))?.sourceId
+    if (!id) return null
+    const [page, albums] = await Promise.all([youtube.artistPage(id), settled(() => youtube.artistAlbums(id, name), [])])
+    return fromPage(id, page, albums)
   }
 }
 
@@ -326,6 +340,14 @@ async function artistReleases(artist: FollowedArtist, settings: Settings): Promi
       settled(async () => {
         const id = ids.audius ?? (await audius.findArtist(name))?.sourceId
         return id ? (await audius.artistAlbums(id, name)).flatMap(toRelease) : []
+      }, [])
+    )
+  }
+  if (on.yandex) {
+    tasks.push(
+      settled(async () => {
+        const id = ids.yandex ?? (await yandex.findArtist(name))?.sourceId
+        return id ? (await yandex.artistAlbums(id, name)).flatMap(toRelease) : []
       }, [])
     )
   }

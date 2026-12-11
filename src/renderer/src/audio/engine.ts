@@ -320,11 +320,21 @@ export class AudioEngine {
     if (seq !== this.loadSeq) return
     this.rate(el)
     if (opts.startAt) {
-      await new Promise<void>((resolve) => {
-        el.addEventListener('loadedmetadata', () => resolve(), { once: true })
-        el.addEventListener('error', () => resolve(), { once: true })
-      })
-      if (seq !== this.loadSeq) return
+      let failed = false
+      if (el.readyState < HTMLMediaElement.HAVE_METADATA) {
+        failed = await new Promise<boolean>((resolve) => {
+          const done = (isErr: boolean) => {
+            el.removeEventListener('loadedmetadata', onMeta)
+            el.removeEventListener('error', onErr)
+            resolve(isErr)
+          }
+          const onMeta = () => done(false)
+          const onErr = () => done(true)
+          el.addEventListener('loadedmetadata', onMeta)
+          el.addEventListener('error', onErr)
+        })
+      }
+      if (seq !== this.loadSeq || failed) return
       el.currentTime = opts.startAt
     }
     if (opts.autoplay && seq === this.loadSeq) await this.play()
@@ -339,7 +349,10 @@ export class AudioEngine {
     const from = this.deck
     const to = this.decks[1 - this.active]
     const now = this.ctx.currentTime
-    const span = Math.min(this.crossfadeSec, Math.max(1, from.el.duration - from.el.currentTime))
+    const remaining = Number.isFinite(from.el.duration)
+      ? Math.max(1, (from.el.duration - from.el.currentTime) / Math.max(0.5, this.speed))
+      : this.crossfadeSec
+    const span = Math.min(this.crossfadeSec, remaining)
 
     await this.attach(to, stream, seq)
     if (seq !== this.loadSeq) return

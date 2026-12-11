@@ -50,6 +50,7 @@ export function AtmospherePanel() {
   const fire = useAtmosphere((s) => s.fire)
   const ocean = useAtmosphere((s) => s.ocean)
   const muffle = useAtmosphere((s) => s.muffle)
+  const sleepMinutes = useAtmosphere((s) => s.sleepMinutes)
   const sleepEndsAt = useAtmosphere((s) => s.sleepEndsAt)
   const sleepLeftSec = useAtmosphere((s) => s.sleepLeftSec)
   const setLayer = useAtmosphere((s) => s.setLayer)
@@ -167,7 +168,7 @@ export function AtmospherePanel() {
           </div>
           <div className="atmo-sleep-pills">
             {SLEEP_OPTIONS.map((mins) => {
-              const selected = mins === null ? sleepEndsAt === null : false
+              const selected = mins === null ? sleepEndsAt === null : sleepMinutes === mins && sleepEndsAt !== null
               return (
                 <button
                   key={String(mins)}

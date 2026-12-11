@@ -9,6 +9,7 @@ import { CardGrid, TrackCard, TrackList } from '../components/Tracks'
 import { SmokeFigure } from '../components/Nebula'
 import { CoverOrbit } from '../components/Aura'
 import { BloomCoverFlow } from '../components/Bloom'
+import { StudioHero } from '../components/Studio'
 import { VinylCrate } from '../components/Vinyl'
 import { tracksLabel } from '../lib/format'
 import { useKeepFilter } from '../lib/dislikes'
@@ -422,6 +423,24 @@ function BloomHero() {
   )
 }
 
+function StudioMixHero() {
+  const { tracks, busy, refresh, basis } = useMix()
+  const { active, play, save } = useMixControls(tracks)
+  const playTracks = usePlayer((s) => s.playTracks)
+  return (
+    <StudioHero
+      tracks={tracks}
+      busy={busy}
+      active={active}
+      basis={mixMeta(tracks.length, busy, basis)}
+      onPlay={play}
+      onRefresh={() => refresh(true)}
+      onSave={save}
+      onPick={(i) => playTracks(tracks, i)}
+    />
+  )
+}
+
 export function HomePage() {
   const uiStyle = useSettings((s) => s.settings.uiStyle)
   const [tab, setTabState] = useState<HomeTab>(lastTab)
@@ -436,6 +455,7 @@ export function HomePage() {
       {uiStyle === 'liquid' && <LiquidHero />}
       {uiStyle === 'vinyl' && <VinylHero />}
       {uiStyle === 'bloom' && <BloomHero />}
+      {uiStyle === 'studio' && <StudioMixHero />}
       <div className="tabs home-tabs" role="tablist">
         {HOME_TABS.map(([id, label]) => (
           <button
@@ -490,9 +510,11 @@ function ForYouTab({ heroAbove }: { heroAbove: boolean }) {
   const hasChart = Boolean(feed?.chart.length)
 
   const chartHint =
-    feed?.chartSource === 'soundcloud'
-      ? 'Из популярных русских плейлистов SoundCloud'
-      : 'Чарт Apple Music. Полную версию ищем на SoundCloud и Audius'
+    feed?.chartSource === 'yandex'
+      ? 'Чарт Яндекс Музыки. Полную версию ищем на SoundCloud и Audius'
+      : feed?.chartSource === 'soundcloud'
+        ? 'Из популярных русских плейлистов SoundCloud'
+        : 'Чарт Apple Music. Полную версию ищем на SoundCloud и Audius'
 
   return (
     <>

@@ -15,6 +15,8 @@ interface AccountStore {
   loginWithKey(text: string): Promise<boolean>
 }
 
+let accountListenersBound = false
+
 export const useAccount = create<AccountStore>((set, get) => ({
   device: '',
   sync: { on: false, state: 'idle' },
@@ -22,6 +24,8 @@ export const useAccount = create<AccountStore>((set, get) => ({
   async init() {
     const [info, sync] = await Promise.all([window.nocta.accountInfo(), window.nocta.syncStatus()])
     set({ device: info.device, sync })
+    if (accountListenersBound) return
+    accountListenersBound = true
     window.nocta.onSyncStatus((status) => set({ sync: status }))
     window.nocta.onAccountLogin((event) => {
       set({ login: null })

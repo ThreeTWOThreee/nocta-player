@@ -71,6 +71,7 @@ let timer: NodeJS.Timeout | null = null
 let period: NodeJS.Timeout | null = null
 let running: Promise<void> | null = null
 let again = false
+let syncGeneration = 0
 let watching: { close(): void } | null = null
 let lastCreated = 0
 /** Правка медиатеки, уже отправленная окну в этом запуске, и когда именно её отправили. */
@@ -302,6 +303,7 @@ function ensureWatch(): void {
 }
 
 async function cycle(): Promise<void> {
+  const gen = syncGeneration
   if (!currentPubkey()) return
   ensureWatch()
   const targets: DocName[] = fullSyncNeeded || dirtyDocs.size === 0 ? [...DOCS] : [...dirtyDocs]
@@ -310,23 +312,29 @@ async function cycle(): Promise<void> {
   setStatus({ state: 'busy' })
   const failed: string[] = []
   for (const name of targets) {
+    if (gen !== syncGeneration || !currentPubkey()) return
     try {
       const items = localItems(name)
       if (!items) continue
       const now = Date.now()
       let doc = observeDoc(saved.docs[name] ?? {}, items, now, name === 'library' ? REORDER_HEAD_KEYS : undefined)
       const remote = await fetchDoc(name)
+      if (gen !== syncGeneration || !currentPubkey()) return
       if (remote?.doc) doc = mergeDocs(doc, remote.doc, now)
       await applyLocal(name, doc, items)
+      if (gen !== syncGeneration || !currentPubkey()) return
       saved.docs[name] = doc
       const hash = docHash(doc)
       if (remote?.hash !== hash) await publishDoc(name, doc, hash)
+      if (gen !== syncGeneration || !currentPubkey()) return
       saved.remote[name] = hash
     } catch (e) {
+      if (gen !== syncGeneration || !currentPubkey()) return
       dirtyDocs.add(name)
       failed.push(`${name}: ${(e as Error).message}`)
     }
   }
+  if (gen !== syncGeneration || !currentPubkey()) return
   await file.write(saved)
   setStatus(failed.length ? { state: 'error', error: failed.join('; ') } : { state: 'idle', at: Date.now(), error: undefined })
 }
@@ -379,6 +387,8 @@ export function startSync(): void {
 }
 
 export function stopSync(): void {
+  syncGeneration++
+  again = false
   if (timer) clearTimeout(timer)
   if (period) clearInterval(period)
   timer = period = null
@@ -422,6 +432,7 @@ export const profileChanged = (): void => {
 /** Выход из аккаунта: журнал стирается, на новом аккаунте он был бы чужим. */
 export async function forgetSync(): Promise<void> {
   stopSync()
+  if (running) await running.catch(() => {})
   saved = { v: 1, rev: 0, docs: {}, remote: {} }
   librarySignature = ''
   friendsSignature = ''

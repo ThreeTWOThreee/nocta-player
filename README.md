@@ -7,7 +7,7 @@
 **Кроссплатформенный музыкальный плеер без рекламы, подписок и центральных серверов.**<br/>
 SoundCloud, Spotify, Audius, Deezer, Apple Music и ваши локальные файлы — в одном окне на Windows, Android, iPhone и Linux.
 
-[![Версия](https://img.shields.io/badge/версия-1.0.5-8b5cf6?style=for-the-badge)](../../releases/latest)
+[![Версия](https://img.shields.io/badge/версия-1.0.6-8b5cf6?style=for-the-badge)](../../releases/latest)
 [![Telegram](https://img.shields.io/badge/Telegram-@noctapla-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/noctapla)
 
 [![Windows](https://img.shields.io/badge/Windows-EXE-0078D4?style=flat-square&logo=windows&logoColor=white)](../../releases/latest)

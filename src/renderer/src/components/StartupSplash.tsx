@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { canAnimate } from '../lib/transitions'
 import { useSettings } from '../store/settings'
 import { Logo } from './Logo'
 
@@ -9,7 +10,7 @@ export function StartupSplash({ ready }: { ready: boolean }) {
 
   useEffect(() => {
     if (!ready) return
-    if (motion === 'off') {
+    if (!canAnimate()) {
       setPhase('done')
       return
     }

@@ -117,6 +117,8 @@ function recordListen(fraction?: number): void {
 }
 
 let lastSyncedDuration = 0
+let crossfadePending = false
+let playerInitialized = false
 
 export const engine = new AudioEngine({
   onTime: (position, duration) => {
@@ -135,6 +137,8 @@ export const engine = new AudioEngine({
     syncOutside()
   },
   onEnded() {
+    // Следующий трек уже загружается для кроссфейда: не перепрыгиваем через него.
+    if (crossfadePending) return
     const { repeat, next, seek } = usePlayer.getState()
     recordListen(1)
     if (repeat === 'one') {
@@ -270,6 +274,7 @@ async function startTrack(
   // Поиск звука занимает пару секунд: прежний трек полностью останавливается и очищается,
   // чтобы при сбое или нажатии Play под новой обложкой не заиграл старый звук.
   lastSyncedDuration = 0
+  crossfadePending = Boolean(opts.crossfade)
   if (!opts.crossfade) {
     loaded = false
     engine.stop()
@@ -282,9 +287,10 @@ async function startTrack(
     const resolved = await resolveChoice(track)
     if (token !== loadToken) return
     if (resolved.match) mergeTrack(track.id, resolved.match)
-    if (opts.crossfade) await engine.crossfadeTo(resolved)
+    if (opts.crossfade && !engine.paused) await engine.crossfadeTo(resolved)
     else await engine.load(resolved, { autoplay, startAt: opts.startAt })
     if (token !== loadToken) return
+    crossfadePending = false
     loaded = true
     usePlayer.setState({
       loading: false,
@@ -297,6 +303,7 @@ async function startTrack(
     void continueQueue()
   } catch (e) {
     if (token !== loadToken) return
+    crossfadePending = false
     usePlayer.setState({ loading: false, playing: false })
     syncOutside()
     if ((e as Error).name === 'AbortError') return
@@ -508,6 +515,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 }))
 
 export function initPlayer(): void {
+  if (playerInitialized) return
+  playerInitialized = true
   const { volume, muted, toggle, next, prev, seek } = usePlayer.getState()
   engine.setVolume(volume, muted)
 
@@ -554,5 +563,8 @@ export function initPlayer(): void {
   window.setInterval(() => {
     if (usePlayer.getState().playing) saveSession()
   }, SESSION_SAVE_MS)
-  window.addEventListener('beforeunload', saveSession)
+  window.addEventListener('beforeunload', () => {
+    saveSession()
+    void useLibrary.getState().flush()
+  })
 }

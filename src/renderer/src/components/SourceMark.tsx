@@ -26,6 +26,24 @@ function Glyph({ source }: { source: SourceId }) {
           <path d={SOUNDCLOUD} fill="#fff" transform="translate(2.4 2.6) scale(.8)" />
         </>
       )
+    case 'yandex':
+      return (
+        <>
+          <rect width="24" height="24" rx="6" fill={color} />
+          <path
+            d="M14.7 5.2v9.15a2.85 2.85 0 1 1-1.6-2.56V8.1L8.9 9.45v6.9a2.85 2.85 0 1 1-1.6-2.56V7.7l7.4-2.5Z"
+            fill="#111"
+          />
+        </>
+      )
+    case 'youtube':
+      return (
+        <>
+          <circle cx="12" cy="12" r="12" fill={color} />
+          <circle cx="12" cy="12" r="7.4" fill="none" stroke="#fff" strokeWidth="1.5" />
+          <path d="M10.1 8.6 15.8 12l-5.7 3.4Z" fill="#fff" />
+        </>
+      )
     case 'deezer':
       // Столбики эквалайзера, как в знаке Deezer.
       return (
@@ -83,17 +101,21 @@ export function SourceMark({ source, label, size }: { source: SourceId; label?: 
   )
 }
 
+const CATALOG_ONLY = new Set<SourceId>(['spotify', 'yandex', 'youtube'])
+
 /**
- * Откуда трек и откуда звук. Spotify не отдаёт звук другим программам (DRM), поэтому трек из него
- * играет с SoundCloud или Audius: значок остаётся Spotify, а источник звука подписан рядом.
+ * Откуда трек и откуда звук. Каталожные сервисы (Spotify, Яндекс Музыка, YouTube Music) не отдают
+ * прямой аудиопоток сторонним плеерам, поэтому трек из них играет через SoundCloud, Audius или превью:
+ * значок остаётся исходным, а источник звука подписан рядом.
  */
 export function PlayingSource({ source, via, label }: { source: SourceId; via?: SourceId; label?: boolean }) {
-  if (source !== 'spotify' || !via || via === 'spotify') return <SourceMark source={via ?? source} label={label} />
+  if (!CATALOG_ONLY.has(source) || !via || via === source) return <SourceMark source={via ?? source} label={label} />
+  const from = SOURCE_META[source].name
   const where = SOURCE_META[via].name
   return (
-    <span className="source" title={`Трек из Spotify. Spotify не отдаёт звук другим программам, поэтому он играет с ${where}`}>
-      <SourceIcon source="spotify" />
-      {label ? 'Spotify' : <span className="sr-only">Spotify</span>}
+    <span className="source" title={`Трек из ${from}. Звук воспроизводится через ${where}`}>
+      <SourceIcon source={source} />
+      {label ? from : <span className="sr-only">{from}</span>}
       <span className="source-via">звук: {where}</span>
     </span>
   )

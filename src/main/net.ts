@@ -6,7 +6,7 @@ const DEFAULT_TIMEOUT_MS = 15000
 /** Источник, который могут блокировать, не должен задерживать запуск трека надолго. */
 export const SOURCE_TIMEOUT_MS = 7000
 /** Лента Apple часто не отвечает с первого раза, поэтому её разовый сбой отказом не считается. */
-const GUARDED = new Set(['Audius', 'Deezer'])
+const GUARDED = new Set(['Audius', 'Deezer', 'YouTube Music'])
 
 /** Ошибка с текстом, который можно показать пользователю как есть. */
 export class SourceError extends Error {}
@@ -34,7 +34,14 @@ export function unavailable(label: string, cause?: unknown): SourceError {
 export async function getJson<T>(
   url: string,
   label: string,
-  opts: { headers?: Record<string, string>; timeoutMs?: number; allow404?: boolean; busyRetries?: number } = {},
+  opts: {
+    method?: 'GET' | 'POST'
+    body?: string
+    headers?: Record<string, string>
+    timeoutMs?: number
+    allow404?: boolean
+    busyRetries?: number
+  } = {},
   attempt = 0
 ): Promise<T | null> {
   const guarded = GUARDED.has(label)
@@ -42,7 +49,14 @@ export async function getJson<T>(
   let res: Response
   try {
     res = await net.fetch(url, {
-      headers: { 'user-agent': USER_AGENT, accept: 'application/json', ...opts.headers },
+      method: opts.method ?? 'GET',
+      body: opts.body,
+      headers: {
+        'user-agent': USER_AGENT,
+        accept: 'application/json',
+        ...(opts.body ? { 'content-type': 'application/json' } : {}),
+        ...opts.headers
+      },
       signal: AbortSignal.timeout(opts.timeoutMs ?? (guarded ? SOURCE_TIMEOUT_MS : DEFAULT_TIMEOUT_MS))
     })
   } catch (e) {

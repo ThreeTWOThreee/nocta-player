@@ -12,6 +12,7 @@ import './aura.css'
 import './liquid.css'
 import './vinyl.css'
 import './bloom.css'
+import './studio.css'
 import './stage-player.css'
 import './extras.css'
 
