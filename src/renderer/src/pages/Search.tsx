@@ -1,12 +1,14 @@
 import { Check, ChevronDown, CircleAlert, Link2, Music, Search as SearchIcon, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { SOURCE_META, sourcesFor, type SearchSection, type SearchSourceId } from '../../../shared/types'
+import { SOURCE_META, sourcesFor, type TopPlaylist, type SearchSection, type SearchSourceId } from '../../../shared/types'
 import { CardSkeleton, EmptyState, IconButton, Section } from '../components/ui'
 import { SourceIcon, SourceMark } from '../components/SourceMark'
 import { useImportLabel } from '../components/Overlays'
 import { ArtistCard, CardGrid, TrackCard } from '../components/Tracks'
 import { tracksLabel } from '../lib/format'
-import { useLibrary } from '../store/library'
+import { ExternalCard } from './TopPlaylists'
+import { PlaylistCard } from '../components/PlaylistMenu'
+import { rememberSearch, useRecentSearch, useLibrary } from '../store/library'
 import { useSettings } from '../store/settings'
 import { toast, useUi } from '../store/ui'
 import { sourceNote } from '../lib/platform'
@@ -156,6 +158,10 @@ function LinkImport({ link }: { link: string }) {
 }
 
 export function SearchPage() {
+  const recent = useRecentSearch(s => s.tracks)
+  const library = useLibrary(s => s.playlists)
+  const [lists, setLists] = useState<TopPlaylist[]>([])
+  const [playlists, setPlaylists] = useState(false)
   const query = useUi((s) => s.searchQuery)
   const setQuery = useUi((s) => s.setSearchQuery)
   const sources = useSettings((s) => s.settings.sources)
@@ -174,6 +180,8 @@ export function SearchPage() {
   useEffect(() => {
     const q = query.trim()
     const id = ++requestId.current
+    setLists([])
+    setResults(null)
     if (!q || isLink) {
       setResults(null)
       setLoading(false)
@@ -182,6 +190,11 @@ export function SearchPage() {
     setLoading(true)
     const timer = window.setTimeout(async () => {
       try {
+        if (playlists) {
+          const found = await window.nocta.searchPlaylists(q)
+          if (id === requestId.current) setLists(found)
+          return
+        }
         const sections = await window.nocta.search(q)
         if (id === requestId.current) setResults(sections)
       } catch (e) {
@@ -194,9 +207,10 @@ export function SearchPage() {
       }
     }, DEBOUNCE_MS)
     return () => window.clearTimeout(timer)
-  }, [query, sources, sourceScope, exclude, spotifySearch])
+  }, [playlists, query, sources, sourceScope, exclude, spotifySearch])
 
-  const visible = results ?? []
+  const local = library.filter(p => p.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const visible = playlists ? [] : results ?? []
   const artists = visible.flatMap((s) => s.artists)
   const hasResults = visible.some((s) => s.tracks.length || s.artists.length)
 
@@ -207,7 +221,7 @@ export function SearchPage() {
         <input
           ref={input}
           value={query}
-          placeholder="Трек, исполнитель или ссылка на плейлист"
+          placeholder={playlists ? "Название плейлиста" : "Трек, исполнитель или ссылка"}
           aria-label="Поиск"
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -221,7 +235,26 @@ export function SearchPage() {
 
       {isLink && <LinkImport link={query.trim()} />}
 
-      {!query.trim() && (
+      {!isLink && <div className="tabs">
+        <button aria-pressed={!playlists} className={!playlists ? 'is-active' : ''} onClick={() => setPlaylists(false)}>Треки</button>
+        <button aria-pressed={playlists} className={playlists ? 'is-active' : ''} onClick={() => setPlaylists(true)}>Плейлисты</button>
+      </div>}
+      {playlists && !isLink && <>
+        {!!local.length && <Section title="Мои плейлисты"><CardGrid>
+          {local.map(p => <PlaylistCard key={p.id} playlist={p} />)}
+        </CardGrid></Section>}
+        {!!lists.length && <Section title="В сети"><CardGrid>
+          {lists.map(p => <ExternalCard key={p.id} playlist={p} />)}
+        </CardGrid></Section>}
+        {!loading && !lists.length && !local.length && <EmptyState icon={<Music size={26} />}
+          title={query.trim() ? 'Плейлисты не найдены' : 'Поиск плейлистов'}
+          text="Ищите в медиатеке, SoundCloud и Deezer. Проверьте выбор источников." />}
+      </>}
+      {!playlists && !query.trim() && recent.length > 0 && <Section title="История поиска"
+        action={<button className="btn-link" onClick={() => rememberSearch()}>Очистить</button>}>
+        <CardGrid>{recent.map((track, index) => <TrackCard key={track.id} track={track} index={index} list={recent} />)}</CardGrid>
+      </Section>}
+      {!playlists && !query.trim() && !recent.length && (
         <EmptyState
           icon={<SearchIcon size={26} />}
           title="Поиск сразу по всем источникам"
@@ -231,7 +264,7 @@ export function SearchPage() {
 
       {loading && !results && <CardSkeleton />}
 
-      {results && !hasResults && !loading && (
+      {!playlists && results && !hasResults && !loading && (
         <EmptyState icon={<Music size={26} />} title="Ничего не найдено" text="Попробуйте другое написание" />
       )}
 
@@ -255,7 +288,7 @@ export function SearchPage() {
           >
             <CardGrid>
               {s.tracks.map((t, i) => (
-                <TrackCard key={t.id} track={t} index={i} list={s.tracks} />
+                <TrackCard fromSearch key={t.id} track={t} index={i} list={s.tracks} />
               ))}
             </CardGrid>
           </Section>

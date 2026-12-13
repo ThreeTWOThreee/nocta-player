@@ -72,11 +72,11 @@ test('интерфейс: по умолчанию Original, Nebula и Aura со�
   assert.equal(mergeSettings({ uiStyle: 'aura' }).uiStyle, 'aura')
   assert.equal(mergeSettings({ uiStyle: 'liquid' }).uiStyle, 'liquid')
   assert.equal(mergeSettings({ uiStyle: 'vinyl' }).uiStyle, 'vinyl')
-  assert.equal(mergeSettings({ uiStyle: 'bloom' }).uiStyle, 'bloom')
-  assert.equal(mergeSettings({ uiStyle: 'studio' }).uiStyle, 'studio')
-  // Verse заменён обратно на Vinyl, старые экспериментальные темы мигрируют в Bloom.
+  assert.equal(mergeSettings({ uiStyle: 'bloom' } as never).uiStyle, 'eclipse')
+  assert.equal(mergeSettings({ uiStyle: 'studio' } as never).uiStyle, 'eclipse')
+  // Verse заменён обратно на Vinyl, старые экспериментальные темы мигрируют в Eclipse.
   assert.equal(mergeSettings({ uiStyle: 'verse' } as never).uiStyle, 'vinyl')
-  assert.equal(mergeSettings({ uiStyle: 'kino' } as never).uiStyle, 'bloom')
+  assert.equal(mergeSettings({ uiStyle: 'kino' } as never).uiStyle, 'eclipse')
   assert.equal(mergeSettings({ uiStyle: 'aurora' } as never).uiStyle, 'original')
   assert.equal(mergeSettings({ uiStyle: 1 } as never).uiStyle, 'original')
 })

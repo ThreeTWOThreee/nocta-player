@@ -122,8 +122,8 @@ export async function artistAlbums(id: string, artist: string): Promise<Album[]>
   }))
 }
 
-export async function topPlaylists(limit = 12): Promise<TopPlaylist[]> {
-  const res = await get<DeezerList<DeezerPlaylist>>(`/chart/0/playlists?limit=${limit}`)
+export async function topPlaylists(limit = 12, query?: string): Promise<TopPlaylist[]> {
+  const res = await get<DeezerList<DeezerPlaylist>>(query ? `/search/playlist?q=${encodeURIComponent(query)}&limit=${limit}` : `/chart/0/playlists?limit=${limit}`)
   return (res.data ?? []).map((p) => ({
     id: `deezer:${p.id}`,
     source: 'deezer',

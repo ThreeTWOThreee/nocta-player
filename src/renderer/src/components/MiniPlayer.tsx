@@ -23,9 +23,9 @@ export function MiniPlayer() {
   const vinyl = useSettings((s) => s.settings.uiStyle === 'vinyl')
   const playing = usePlayer((s) => s.playing)
   const backdrop = useSettings((s) => s.settings.uiStyle !== 'original' || s.settings.miniIsland)
-  // Островок (Aura, Liquid, Bloom или настройка): правый щелчок по нему открывает его размер.
+  // Островок (Aura, Liquid, Eclipse или настройка): правый щелчок по нему открывает его размер.
   const island = useSettings(
-    (s) => s.settings.miniIsland || s.settings.uiStyle === 'aura' || s.settings.uiStyle === 'liquid' || s.settings.uiStyle === 'bloom'
+    (s) => s.settings.miniIsland || s.settings.uiStyle === 'aura' || s.settings.uiStyle === 'liquid' || s.settings.uiStyle === 'eclipse'
   )
   const size = useSizeMenu('island')
   if (!track) return null

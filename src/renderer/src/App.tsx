@@ -4,9 +4,7 @@ import { useCurrentTrack } from './components/Controls'
 import { MiniPlayer } from './components/MiniPlayer'
 import { NebulaSmoke, TopSearch } from './components/Nebula'
 import { AuraSky } from './components/Aura'
-import { BloomCanvas } from './components/Bloom'
 import { LiquidLight, LiquidWall } from './components/Liquid'
-import { StudioBackdrop } from './components/Studio'
 import { StageBackdrop } from './components/StagePlayer'
 import { MOBILE } from './lib/platform'
 import {
@@ -94,10 +92,10 @@ function useTheme() {
     document.documentElement.dataset.ui = uiStyle
   }, [uiStyle])
 
-  // Плеер островком (в Aura, Liquid и Bloom всегда), стекло Liquid и размеры панелей, которые меняет правый щелчок.
+  // Плеер островком (в Aura, Liquid и Eclipse всегда), стекло Liquid и размеры панелей, которые меняет правый щелчок.
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.dataset.mini = miniIsland || uiStyle === 'aura' || uiStyle === 'liquid' || uiStyle === 'bloom' ? 'island' : 'default'
+    root.dataset.mini = miniIsland || uiStyle === 'aura' || uiStyle === 'liquid' || uiStyle === 'eclipse' ? 'island' : 'default'
     root.dataset.tint = liquidTint
     root.style.setProperty('--island-scale', String(islandScale / 100))
     root.style.setProperty('--dock-scale', String(auraDockScale / 100))
@@ -140,14 +138,16 @@ function useTheme() {
 function useKeyboard() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement
+      if (e.defaultPrevented || e.isComposing) return
+      const target = e.target instanceof HTMLElement ? e.target : document.body
       const typing = target.matches('input:not([type=range]), textarea, select')
       const ui = useUi.getState()
       const p = usePlayer.getState()
 
       if (e.ctrlKey && e.code === 'KeyF') {
         e.preventDefault()
-        ui.navigate({ name: 'search' })
+        if (ui.route.name === 'search') document.querySelector<HTMLInputElement>('.search-bar input')?.select()
+        else ui.navigate({ name: 'search' })
         return
       }
       if (e.ctrlKey && e.code === 'Comma') {
@@ -160,11 +160,13 @@ function useKeyboard() {
         ui.back()
         return
       }
-      if (typing || target.matches('input[type=range]')) return
+      if (typing || target.isContentEditable) return
+      if (target.matches('input[type=range]') && !e.ctrlKey && e.code.startsWith('Arrow')) return
+      if (e.repeat && ['Space', 'KeyL', 'KeyM'].includes(e.code)) return
 
       if (e.ctrlKey && e.code === 'ArrowRight') p.next()
       else if (e.ctrlKey && e.code === 'ArrowLeft') p.prev()
-      else if (e.code === 'Space' && !target.matches('button, [role=button]')) p.toggle()
+      else if (e.code === 'Space' && !target.matches('button:focus-visible, [role=button]:focus-visible')) p.toggle()
       else if (e.code === 'ArrowRight') seekBy(SEEK_STEP_SEC)
       else if (e.code === 'ArrowLeft') seekBy(-SEEK_STEP_SEC)
       else if (e.code === 'ArrowUp') p.setVolume(Math.min(1, p.volume + VOLUME_STEP))
@@ -182,9 +184,17 @@ function useKeyboard() {
       e.preventDefault()
       useUi.getState().back()
     }
+    // После клика пробел управляет музыкой. При навигации Tab сохраняем фокус кнопки.
+    const releasePointerFocus = (event: MouseEvent) => {
+      const focused = document.activeElement
+      if (event.detail && focused instanceof HTMLElement && focused.matches('button, [role=button], input[type=range]') &&
+          event.target instanceof Node && focused.contains(event.target)) focused.blur()
+    }
+    window.addEventListener('click', releasePointerFocus, true)
     window.addEventListener('keydown', handler)
     window.addEventListener('mouseup', mouseBack)
     return () => {
+      window.removeEventListener('click', releasePointerFocus, true)
       window.removeEventListener('keydown', handler)
       window.removeEventListener('mouseup', mouseBack)
     }
@@ -363,6 +373,7 @@ export function App() {
     }
   }, [])
 
+  const widget = usePlayer(s => s.widget)
   const showMini = hasTrack && routeName !== 'player' && !asleep
   return (
     <div className={`app ${showMini ? 'has-mini' : ''}`}>
@@ -374,10 +385,6 @@ export function App() {
           <AuraSky />
         ) : uiStyle === 'liquid' ? (
           <LiquidWall />
-        ) : uiStyle === 'bloom' ? (
-          <BloomCanvas />
-        ) : uiStyle === 'studio' ? (
-          <StudioBackdrop />
         ) : (
           <Ambient />
         ))}
@@ -394,6 +401,15 @@ export function App() {
         </div>
       </div>
       {showMini && <MiniPlayer />}
+      {widget && <aside className="service-player" aria-label="Плеер сервиса">
+        <header>
+          <button className="btn" onClick={() => usePlayer.getState().prev()}>Назад</button>
+          <button className="btn" onClick={() => window.nocta.openExternal(widget.link)}>Открыть в сервисе</button>
+          <button className="btn" onClick={() => usePlayer.getState().next()}>Далее</button>
+          <button className="btn" aria-label="Закрыть плеер" onClick={() => usePlayer.setState({ widget: null })}>×</button>
+        </header>
+        <iframe key={widget.embed} title="Плеер сервиса" src={widget.embed} allow="autoplay; encrypted-media; fullscreen" />
+      </aside>}
       <EqPanel />
       <AtmospherePanel />
       <SoundpadPanel />

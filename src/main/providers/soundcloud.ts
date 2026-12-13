@@ -384,8 +384,10 @@ export function russianHits(): Promise<Track[]> {
   return loadingHits
 }
 
-export async function topPlaylists(): Promise<TopPlaylist[]> {
-  const playlists = await popularPlaylists(TOP_PLAYLISTS_LIMIT)
+export async function topPlaylists(query?: string): Promise<TopPlaylist[]> {
+  const playlists = query
+    ? (await api<ScPage<ScPlaylist>>('/search/playlists', { q: query, limit: TOP_PLAYLISTS_LIMIT })).collection ?? []
+    : await popularPlaylists(TOP_PLAYLISTS_LIMIT)
   return playlists
     .sort((a, b) => (b.likes_count ?? 0) - (a.likes_count ?? 0))
     .slice(0, TOP_PLAYLISTS_LIMIT)

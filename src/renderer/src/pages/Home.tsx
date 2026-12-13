@@ -1,3 +1,4 @@
+import { radioQueue } from '../../../shared/stations'
 import { BellRing, Cloud, Flame, History, ListMusic, ListPlus, Pause, Play, RefreshCw, Repeat2, Sparkles, Trophy, WifiOff } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { topPlayed } from '../../../shared/recommend'
@@ -8,8 +9,6 @@ import { PlaylistCard } from '../components/PlaylistMenu'
 import { CardGrid, TrackCard, TrackList } from '../components/Tracks'
 import { SmokeFigure } from '../components/Nebula'
 import { CoverOrbit } from '../components/Aura'
-import { BloomCoverFlow } from '../components/Bloom'
-import { StudioHero } from '../components/Studio'
 import { VinylCrate } from '../components/Vinyl'
 import { tracksLabel } from '../lib/format'
 import { useKeepFilter } from '../lib/dislikes'
@@ -389,56 +388,41 @@ function FrequentTab() {
   )
 }
 
-/**
- * Шапка главной в Bloom: 3D Spatial CoverFlow карусель обложек микса, парящая над живым mesh-светом.
- * Клик по боковой обложке выводит её в центр, клик по центральной запускает микс с неё.
- */
-function BloomHero() {
+function EclipseHero() {
   const { tracks, busy, refresh, basis } = useMix()
   const { active, play, save } = useMixControls(tracks)
-  const playTracks = usePlayer((s) => s.playTracks)
-  const currentId = usePlayer((s) => s.queue[s.index]?.id)
   return (
-    <section className={`bloom-hero ${active ? 'is-playing' : ''}`} aria-label="Ваш микс">
-      {tracks.length > 0 && (
-        <BloomCoverFlow tracks={tracks.slice(0, 12)} currentId={currentId} onPick={(i) => playTracks(tracks, i)} />
-      )}
+    <section className="eclipse-hero">
+      <div className="eclipse-sun" aria-hidden="true" />
+      <small>NOCTA　/　ECLIPSE</small>
       <h1>Ваш микс</h1>
       <p>{mixMeta(tracks.length, busy, basis)}</p>
-      <div className="bloom-actions">
-        <button type="button" className="bloom-play" disabled={!tracks.length} onClick={play}>
-          {active ? <Pause size={17} fill="currentColor" strokeWidth={0} /> : <Play size={17} fill="currentColor" strokeWidth={0} />}
-          {active ? 'Пауза' : 'Слушать микс'}
+      <div>
+        <button className="btn" disabled={!tracks.length} onClick={play}>
+          {active ? <Pause size={16} /> : <Play size={16} />}{active ? 'Пауза' : 'Слушать'}
         </button>
-        <button type="button" className="bloom-pill-btn" aria-label="Обновить микс" title="Обновить микс" disabled={busy} onClick={() => refresh(true)}>
-          <RefreshCw size={17} className={busy ? 'spin' : ''} />
-        </button>
-        {tracks.length > 0 && (
-          <button type="button" className="bloom-pill-btn" aria-label="Сохранить в плейлист" title="Сохранить в плейлист" onClick={save}>
-            <ListPlus size={17} />
-          </button>
-        )}
+        <button className="btn" aria-label="Обновить микс" disabled={busy} onClick={() => refresh(true)}><RefreshCw size={16} /></button>
+        {!!tracks.length && <button className="btn" aria-label="Сохранить микс" onClick={save}><ListPlus size={18} /></button>}
       </div>
     </section>
   )
 }
 
-function StudioMixHero() {
-  const { tracks, busy, refresh, basis } = useMix()
-  const { active, play, save } = useMixControls(tracks)
-  const playTracks = usePlayer((s) => s.playTracks)
-  return (
-    <StudioHero
-      tracks={tracks}
-      busy={busy}
-      active={active}
-      basis={mixMeta(tracks.length, busy, basis)}
-      onPlay={play}
-      onRefresh={() => refresh(true)}
-      onSave={save}
-      onPick={(i) => playTracks(tracks, i)}
-    />
-  )
+function RadioShelf() {
+  const current = usePlayer(s => s.queue[s.index]?.id)
+  const playing = usePlayer(s => s.playing)
+  return <Section title="Радио" hint="Прямой эфир">
+    <div className="radio-shelf">
+      {radioQueue.map((t, i) => {
+        const active = current === t.id
+        return <button key={t.id} aria-pressed={active && playing}
+          onClick={() => active ? usePlayer.getState().toggle() : usePlayer.getState().playTracks(radioQueue, i)}>
+          {active && playing ? <Pause size={18} /> : <Play size={18} />}
+          {t.title}
+        </button>
+      })}
+    </div>
+  </Section>
 }
 
 export function HomePage() {
@@ -454,8 +438,7 @@ export function HomePage() {
       {uiStyle === 'aura' && <AuraHero />}
       {uiStyle === 'liquid' && <LiquidHero />}
       {uiStyle === 'vinyl' && <VinylHero />}
-      {uiStyle === 'bloom' && <BloomHero />}
-      {uiStyle === 'studio' && <StudioMixHero />}
+      {uiStyle === 'eclipse' && <EclipseHero />}
       <div className="tabs home-tabs" role="tablist">
         {HOME_TABS.map(([id, label]) => (
           <button
@@ -473,6 +456,7 @@ export function HomePage() {
       {tab === 'foryou' && <ForYouTab heroAbove={uiStyle !== 'original'} />}
       {tab === 'frequent' && <FrequentTab />}
       {tab === 'top' && <TopPlaylistsTab />}
+      <RadioShelf />
     </div>
   )
 }
@@ -511,7 +495,7 @@ function ForYouTab({ heroAbove }: { heroAbove: boolean }) {
 
   const chartHint =
     feed?.chartSource === 'yandex'
-      ? 'Чарт Яндекс Музыки. Полную версию ищем на SoundCloud и Audius'
+      ? 'Чарт Яндекс Музыки'
       : feed?.chartSource === 'soundcloud'
         ? 'Из популярных русских плейлистов SoundCloud'
         : 'Чарт Apple Music. Полную версию ищем на SoundCloud и Audius'

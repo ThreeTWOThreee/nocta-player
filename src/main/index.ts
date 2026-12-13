@@ -616,6 +616,18 @@ const handlers = {
   artistProfile: (ref: ArtistRef) => artistProfile(ref, settings),
   artistTop: (name: string, links: string[]) => artistTop(name, links),
   releases: (artists: FollowedArtist[]) => releases(artists, settings),
+  searchPlaylists: async (query: string) => {
+    const on = sourcesFor(settings, 'search')
+    const skip = new Set(settings.searchExclude)
+    const q = query.trim()
+    if (!q) return []
+    const tasks = []
+    if (on.soundcloud && !skip.has('soundcloud')) tasks.push(soundcloud.topPlaylists(q))
+    if (on.deezer && !skip.has('deezer')) tasks.push(deezer.topPlaylists(20, q))
+    const results = await Promise.allSettled(tasks)
+    if (tasks.length && results.every(r => r.status === 'rejected')) throw new Error('Сервисы плейлистов недоступны')
+    return results.flatMap(r => r.status === 'fulfilled' ? r.value : [])
+  },
   topPlaylists: () => topPlaylists({ ...settings, sources: sourcesFor(settings, 'feed') }),
   similar: async (track: Track) => {
     const feed = sourcesFor(settings, 'feed')
@@ -921,6 +933,11 @@ async function startApp(): Promise<void> {
   registerProtocol()
   // Доступ к микрофону и выбору аудиовыхода для функции «В микрофон» (Soundpad) на ПК.
   const ses = session?.defaultSession
+  // У file:// нет HTTP Referer. YouTube требует идентификатор приложения для встроенного плеера.
+  ses?.webRequest?.onBeforeSendHeaders({ urls: ['https://www.youtube.com/embed/*'] }, (details, done) => {
+    details.requestHeaders.Referer = 'https://com.nocta.player/'
+    done({ requestHeaders: details.requestHeaders })
+  })
   if (ses && typeof ses.setPermissionRequestHandler === 'function') {
     ses.setPermissionRequestHandler((_wc, permission, callback) => {
       callback(permission === 'media' || permission === 'speaker-selection')

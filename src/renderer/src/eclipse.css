@@ -1,0 +1,109 @@
+:root[data-ui='eclipse'] .app {
+  --accent: #ffb382;
+  --accent-rgb: 255, 179, 130;
+  --radius: 16px;
+  background: radial-gradient(ellipse at 84% 0%, #95442430, transparent 56%), var(--bg);
+}
+:root[data-ui='eclipse'][data-kind='light'] .app {
+  --accent: #a63811;
+  --accent-rgb: 166, 56, 17;
+}
+:root[data-ui='eclipse'] .rail {
+  border-right: 1px solid var(--line);
+  background: var(--bg-overlay);
+}
+:root[data-ui='eclipse'] .mini {
+  border: 1px solid #eb956858;
+  background: var(--bg-overlay);
+  box-shadow: 0 8px 34px #14090440;
+}
+:root[data-ui='eclipse'] .section-head h2 {
+  font-family: 'Unbounded Variable', sans-serif;
+  font-size: 17px;
+  letter-spacing: -.04em;
+}
+.ui-preview.is-eclipse {
+  background: radial-gradient(circle at 68% 52%, #120f13 0 23%, #ffefd2 24%, #fa7940 26%, #753320 38%, #160f15 67%);
+}
+.eclipse-hero {
+  position: relative;
+  isolation: isolate;
+  margin-bottom: 20px;
+  overflow: hidden;
+  padding: clamp(24px, 4vw, 58px);
+  color: #fff5ed;
+  background: linear-gradient(110deg, #191417 12%, #32181b 65%, #120e14);
+  border-radius: 24px;
+  border: 1px solid #ffb47742;
+}
+.eclipse-sun {
+  position: absolute;
+  z-index: -1;
+  width: clamp(210px, 31vw, 408px);
+  aspect-ratio: 1;
+  top: 54%;
+  right: 19%;
+  transform: translate(50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 65% 30%, #261a20, #100e13 67%, #492025 98%);
+  box-shadow: -3px 1px 3px #fffadc, -7px 2px 14px #ffb164, -16px 8px 54px #ff7028, 0 0 145px 25px #db4424;
+}
+.eclipse-sun::before, .eclipse-sun::after {
+  content: '';
+  position: absolute;
+  inset: 34% -42%;
+  border: 1px solid #ffce9e88;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+}
+.eclipse-sun::after { inset: 30% -61%; border-color: #ffce9e42; }
+.eclipse-hero small { font: 600 11px 'Onest Variable', sans-serif; letter-spacing: .3em; color: #ffc193; }
+.eclipse-hero h1 { font: 600 clamp(30px, 5vw, 72px)/1.16 'Unbounded Variable', sans-serif; letter-spacing: -.06em; margin: 25px 0 8px; }
+.eclipse-hero p { color: #ebd5cb; max-width: 54%; font-size: 14px; }
+.eclipse-hero > div:last-child { display: flex; gap: 9px; margin-top: 26px; }
+.eclipse-hero .btn { border-radius: 32px; background: #392527; color: white; min-height: 42px; }
+.eclipse-hero .btn:first-child { background: #ffc095; color: #29120f; padding-inline: 22px; }
+.eclipse-hero .btn:hover { filter: brightness(1.14); }
+.radio-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 12px; }
+.radio-shelf button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 18px;
+  color: white;
+  font-weight: 650;
+  border-radius: var(--radius);
+  background: repeating-radial-gradient(circle at 95% 0, transparent 0 9px, #ffffff28 10px 11px), linear-gradient(35deg,#151426 15%,var(--station,#91304b));
+}
+.radio-shelf button:nth-child(2) { --station: #295cc3; }
+.radio-shelf button:nth-child(3) { --station: #ae511b; }
+.radio-shelf button:nth-child(4) { --station: #8c2530; }
+.radio-shelf button:nth-child(5) { --station: #137369; }
+.radio-shelf button:hover { filter: brightness(1.2); }
+.radio-shelf button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); }
+.service-player {
+  position: fixed;
+  z-index: 90;
+  right: 12px;
+  bottom: calc(110px + env(safe-area-inset-bottom));
+  width: min(436px, calc(100vw - 24px));
+  padding: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 15px 60px #0006;
+  border-radius: 16px;
+}
+.service-player header { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+.service-player .btn { padding-inline: 8px; font-size: 12px; }
+.service-player iframe { display: block; width: 100%; height: clamp(200px, 35vh, 260px); border: none; border-radius: 8px; }
+@media (max-width: 600px) {
+  .eclipse-sun { right: 3%; top: 23%; }
+  .eclipse-hero { padding: 20px 16px; text-shadow: 0 2px 6px #170d10; }
+  .eclipse-hero h1 { margin-top: 62px; }
+  .eclipse-hero p { max-width: 85%; }
+  .radio-shelf { grid-template-columns: 1fr 1fr; }
+  .radio-shelf button { padding: 14px; }
+  .service-player .btn { padding-inline: 4px; min-width: 0; }
+}
+@media (max-height: 465px) { .service-player { bottom: 4px; } }

@@ -249,8 +249,7 @@ const UI_STYLES: [UiStyle, string, string][] = [
   ['aura', 'Aura', 'Стекло над светом обложки, который дышит в такт музыке'],
   ['liquid', 'Liquid', 'Жидкое стекло как на айфоне: вкладки и плеер капсулами внизу'],
   ['vinyl', 'Vinyl', 'Проигрыватель: обложка крутится пластинкой, её можно крутить рукой'],
-  ['bloom', 'Bloom', 'Шёлковый mesh-свет, 3D-карусель обложек микса, мягкое стекло без рамок'],
-  ['studio', 'Studio', 'Hi-Fi мастеринг-дека: верхняя консоль, сплит-главная и стерео VU-метр']
+  ['eclipse', 'Eclipse', 'Солнечное затмение, медные акценты и компактный плеер']
 ]
 
 /** Схема интерфейса из простых фигур: в цветах текущей темы, чтобы было видно, как он ляжет на неё. */
@@ -294,42 +293,7 @@ function UiPreview({ id }: { id: UiStyle }) {
       </span>
     )
   }
-  if (id === 'studio') {
-    return (
-      <span className="ui-preview is-studio" aria-hidden="true">
-        <span className="up-st-top">
-          <i className="is-on" />
-          <i />
-          <i />
-        </span>
-        <span className="up-st-split">
-          <span className="up-st-deck">
-            <i />
-          </span>
-          <span className="up-st-queue">
-            <i />
-            <i />
-            <i />
-          </span>
-        </span>
-        <i className="up-st-bar" />
-      </span>
-    )
-  }
-  if (id === 'bloom') {
-    return (
-      <span className="ui-preview is-bloom" aria-hidden="true">
-        <i className="up-bloom-bg" />
-        <i className="up-bloom-dock" />
-        <span className="up-bloom-flow">
-          <i />
-          <i className="is-mid" />
-          <i />
-        </span>
-        <i className="up-bloom-island" />
-      </span>
-    )
-  }
+  if (id === 'eclipse') return <span className="ui-preview is-eclipse" aria-hidden="true" />
   if (id === 'aura') {
     return (
       <span className="ui-preview is-aura" aria-hidden="true">
@@ -507,7 +471,7 @@ function AppearanceSection() {
   const s = useSettings((state) => state.settings)
   const update = useSettings((state) => state.update)
   const showThemes = useVisible('Тема оформления день ночь светлая тёмная своя')
-  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Bloom Studio')
+  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Eclipse')
   const custom = s.customTheme
   return (
     <>
@@ -537,11 +501,11 @@ function AppearanceSection() {
           title="Тестовый Live-режим плеера"
           hint="Экспериментальный экран: слева обложка и живые виджеты (звук, очередь, активность, друзья), справа крупный синхронный текст"
         />
-        {/* В Aura, Liquid и Bloom плеер островком всегда: переключать там нечего. */}
-        {s.uiStyle !== 'aura' && s.uiStyle !== 'liquid' && s.uiStyle !== 'bloom' && (
+        {/* В Aura, Liquid и Eclipse плеер островком всегда: переключать там нечего. */}
+        {s.uiStyle !== 'aura' && s.uiStyle !== 'liquid' && s.uiStyle !== 'eclipse' && (
           <BoolRow field="miniIsland" title="Плеер островком" hint="Плеер внизу по центру, скруглённый и крупнее, как в Aura" />
         )}
-        {!MOBILE && (s.miniIsland || s.uiStyle === 'aura' || s.uiStyle === 'liquid' || s.uiStyle === 'bloom') && (
+        {!MOBILE && (s.miniIsland || s.uiStyle === 'aura' || s.uiStyle === 'liquid' || s.uiStyle === 'eclipse') && (
           <PanelScaleRow field="islandScale" title="Размер плеера" hint="Или правый щелчок по самому плееру" />
         )}
       </Group>

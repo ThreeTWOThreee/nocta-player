@@ -9,7 +9,7 @@ type Filter = TopPlaylist['source']
 let cached: TopPlaylist[] | null = null
 let lastFilter: Filter | null = null
 
-function ExternalCard({ playlist }: { playlist: TopPlaylist }) {
+export function ExternalCard({ playlist }: { playlist: TopPlaylist }) {
   const navigate = useUi((s) => s.navigate)
   return (
     <button

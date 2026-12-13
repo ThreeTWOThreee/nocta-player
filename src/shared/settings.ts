@@ -15,7 +15,7 @@ const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
 const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {
   motion: ['smooth', 'fast', 'off', 'system'],
   playerLayout: ['full', 'minimal'],
-  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'bloom', 'studio'],
+  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'eclipse'],
   liquidTint: ['clear', 'tinted'],
   vinylRpm: ['33', '45'],
   activityAudience: ['nobody', 'friends'],
@@ -54,7 +54,7 @@ export function mergeSettings(saved: unknown): Settings {
   if (raw.reduceMotion === true && !CHOICES.motion!.includes(raw.motion as string)) out.motion = 'off'
   // Verse заменён обратно на Vinyl; старые экспериментальные темы переводим в Bloom.
   if (raw.uiStyle === 'verse') out.uiStyle = 'vinyl'
-  if (raw.uiStyle === 'kino' || raw.uiStyle === 'prism' || raw.uiStyle === 'monolith') out.uiStyle = 'bloom'
+  if (raw.uiStyle === 'kino' || raw.uiStyle === 'prism' || raw.uiStyle === 'monolith' || raw.uiStyle === 'studio' || raw.uiStyle === 'bloom') out.uiStyle = 'eclipse'
   if (!isThemeId(out.theme)) out.theme = DEFAULT_SETTINGS.theme
   if (!HEX.test(out.accent as string)) out.accent = DEFAULT_SETTINGS.accent
   out.customTheme = parseCustomTheme(raw.customTheme)

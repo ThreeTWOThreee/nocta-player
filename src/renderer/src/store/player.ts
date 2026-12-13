@@ -1,3 +1,4 @@
+import { servicePlayer } from '../../../shared/stations'
 import { create } from 'zustand'
 import { mediaSrc } from '../../../shared/media.ts'
 import type { ResolvedStream, Track } from '../../../shared/types'
@@ -5,7 +6,7 @@ import { AudioEngine } from '../audio/engine'
 import { dislikeFilter, mergeSimilar } from '../../../shared/recommend'
 import { continuation, needsContinuation } from '../lib/continue'
 import { restoredSession, unshuffledQueue } from '../lib/queue'
-import { useLibrary } from './library'
+import { rememberSearch, useLibrary } from './library'
 import { useSettings } from './settings'
 import { toast } from './ui'
 
@@ -49,6 +50,7 @@ function blocked(action: 'play' | 'queue', tracks?: Track[], quiet = false): boo
 export const useTime = create<{ position: number; duration: number }>(() => ({ position: 0, duration: 0 }))
 
 interface PlayerState {
+  widget: ReturnType<typeof servicePlayer>
   queue: Track[]
   index: number
   playing: boolean
@@ -59,7 +61,7 @@ interface PlayerState {
   volume: number
   muted: boolean
 
-  playTracks(tracks: Track[], startIndex?: number): void
+  playTracks(tracks: Track[], startIndex?: number, fromSearch?: boolean): void
   playAt(index: number): void
   toggle(): void
   next(manual?: boolean): void
@@ -262,11 +264,13 @@ async function resolveChoice(track: Track): Promise<ResolvedStream> {
 
 async function startTrack(
   index: number,
-  opts: { crossfade?: boolean; autoplay?: boolean; startAt?: number; sameTrack?: boolean } = {}
+  opts: { fromSearch?: boolean; crossfade?: boolean; autoplay?: boolean; startAt?: number; sameTrack?: boolean } = {}
 ): Promise<void> {
   const { queue } = usePlayer.getState()
   const track = queue[index]
   if (!track) return
+  const widget = servicePlayer(track)
+  if (widget || track.source === 'radio') opts = { ...opts, crossfade: false, startAt: 0 }
   const token = ++loadToken
   const autoplay = opts.autoplay ?? true
   // Смена версии того же трека не прослушивание и не пропуск: рекомендации не должны на неё реагировать.
@@ -279,11 +283,18 @@ async function startTrack(
     loaded = false
     engine.stop()
   }
-  usePlayer.setState({ index, loading: true, playing: opts.crossfade ? usePlayer.getState().playing : false, stream: null })
+  usePlayer.setState({ index, widget: null, loading: true, playing: opts.crossfade ? usePlayer.getState().playing : false, stream: null })
   useTime.setState({ position: opts.startAt ?? 0, duration: (track.durationMs ?? 0) / 1000 })
   syncOutside()
 
   try {
+    if (widget && (track.source === 'youtube' || track.source === 'yandex')) {
+      if (!useSettings.getState().settings.sources[track.source]) throw new Error('Источник отключён')
+      usePlayer.setState({ widget, loading: false })
+      if (opts.fromSearch) rememberSearch(track)
+      syncOutside()
+      return
+    }
     const resolved = await resolveChoice(track)
     if (token !== loadToken) return
     if (resolved.match) mergeTrack(track.id, resolved.match)
@@ -296,6 +307,11 @@ async function startTrack(
       loading: false,
       stream: { via: resolved.via, quality: resolved.quality, versionId: resolved.versionId }
     })
+    if (opts.fromSearch) rememberSearch(track)
+    if (track.source === 'radio') {
+      syncOutside()
+      return
+    }
     listening = usePlayer.getState().queue[index] ?? track
     useLibrary.getState().pushHistory(usePlayer.getState().queue[index] ?? track)
     syncOutside()
@@ -356,6 +372,7 @@ function mergeTrack(id: string, match: NonNullable<ResolvedStream['match']>): vo
 export const usePlayer = create<PlayerState>((set, get) => ({
   queue: [],
   index: 0,
+  widget: null,
   playing: false,
   loading: false,
   stream: null,
@@ -364,17 +381,17 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   volume: readVolume(),
   muted: false,
 
-  playTracks(tracks, startIndex = 0) {
+  playTracks(tracks, startIndex = 0, fromSearch = false) {
     if (!tracks.length || blocked('play')) return
     unshuffled = null
     if (get().shuffle) {
       const first = tracks[startIndex]
       unshuffled = tracks
       set({ queue: [first, ...shuffled(tracks.filter((_, i) => i !== startIndex))] })
-      void startTrack(0)
+      void startTrack(0, { fromSearch })
     } else {
       set({ queue: tracks })
-      void startTrack(startIndex)
+      void startTrack(startIndex, { fromSearch })
     }
   },
   playAt: (index) => {
@@ -383,6 +400,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   toggle() {
     const { queue, index, playing, loading } = get()
     if (!queue.length || loading || blocked('play')) return
+    if (get().widget) {
+      set({ widget: null })
+      return
+    }
     if (!loaded) {
       void startTrack(index, { startAt: pendingStart })
       pendingStart = undefined
@@ -400,6 +421,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       void startTrack(nextIndex)
       return
     }
+    set({ widget: null })
     engine.pause()
     engine.seek(0)
     useTime.setState({ position: 0 })
@@ -407,7 +429,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   prev() {
     if (blocked('play')) return
     const { index, queue } = get()
-    if (engine.position > RESTART_THRESHOLD_SEC || !queue.length) {
+    if ((queue[index]?.source !== 'radio' && engine.position > RESTART_THRESHOLD_SEC) || !queue.length) {
       get().seek(0)
       return
     }
@@ -415,6 +437,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
   seek(seconds) {
     if (blocked('play')) return
+    if (get().widget || get().queue[get().index]?.source === 'radio') return
     engine.seek(seconds)
     useTime.setState({ position: seconds })
     syncOutside()

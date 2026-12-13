@@ -120,10 +120,12 @@ export function TrackList({ tracks, playlistId }: { tracks: Track[]; playlistId?
 }
 
 export const TrackCard = memo(function TrackCard({
+  fromSearch = false,
   track,
   index,
   list
 }: {
+  fromSearch?: boolean
   track: Track
   index: number
   list: Track[]
@@ -141,7 +143,7 @@ export const TrackCard = memo(function TrackCard({
         type="button"
         className="card-button"
         aria-label={`Играть: ${track.title}`}
-        onClick={() => (current ? toggle() : playTracks(list, index))}
+        onClick={() => current && !fromSearch ? toggle() : playTracks(list, index, fromSearch)}
       >
         <Cover src={track.cover} className="card-cover" />
         <span className="card-play">

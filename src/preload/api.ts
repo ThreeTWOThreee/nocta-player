@@ -28,6 +28,7 @@ export function buildApi(t: Transport): NoctaApi {
     artistProfile: (ref) => call('artistProfile', ref),
     artistTop: (name, links) => call('artistTop', name, links),
     releases: (artists) => call('releases', artists),
+    searchPlaylists: (query) => call('searchPlaylists', query),
     topPlaylists: () => call('topPlaylists'),
     similar: (track) => call('similar', track),
     resolve: (track) => call('resolve', track),

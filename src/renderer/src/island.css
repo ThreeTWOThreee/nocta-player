@@ -8,7 +8,7 @@
 :root[data-ui='original'],
 :root[data-ui='nebula'],
 :root[data-ui='vinyl'],
-:root[data-ui='bloom'] {
+:root[data-ui='eclipse'] {
   /* Островок встаёт по центру области страниц, а не всего окна: слева панель разделов. */
   --island-left: var(--rail);
 }

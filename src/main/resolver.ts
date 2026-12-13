@@ -1,3 +1,4 @@
+import { stations } from '../shared/stations'
 import fs from 'node:fs'
 import type { ResolvedStream, SearchSourceId, Settings, Track } from '../shared/types'
 import { mediaUrl } from '../shared/media.ts'
@@ -172,6 +173,14 @@ export async function streamOf(track: Track, settings: Settings): Promise<Resolv
  * Всё найденное проверяется строго: другой трек хуже, чем честное «не найдено».
  */
 export async function resolveTrack(track: Track, settings: Settings): Promise<ResolvedStream> {
+  if (track.source === 'radio') {
+    const station = stations.find(([id]) => id === track.sourceId)
+    if (!station) throw new SourceError('Неизвестная радиостанция')
+    return { url: remoteUrl('https://' + station[2]), via: 'radio', quality: 'full' }
+  }
+  if (track.source === 'youtube' || track.source === 'yandex') {
+    throw new SourceError('Этот трек доступен в плеере сервиса')
+  }
   if (track.source === 'local') {
     if (!track.filePath || !fs.existsSync(track.filePath)) {
       throw new SourceError(`Файл не найден: ${track.filePath ?? track.title}`)

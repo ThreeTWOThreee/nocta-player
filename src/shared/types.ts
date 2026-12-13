@@ -7,8 +7,8 @@ import { DEFAULT_CUSTOM_THEME, type CustomTheme, type ThemeId } from './themes.t
 
 export type { CustomTheme, ThemeId }
 
-export type SourceId = 'local' | 'soundcloud' | 'yandex' | 'youtube' | 'audius' | 'deezer' | 'apple' | 'spotify' | 'external'
-export type SearchSourceId = Exclude<SourceId, 'external' | 'spotify'>
+export type SourceId = 'local' | 'soundcloud' | 'yandex' | 'youtube' | 'audius' | 'deezer' | 'apple' | 'spotify' | 'external' | 'radio'
+export type SearchSourceId = Exclude<SourceId, 'external' | 'spotify' | 'radio'>
 
 /** Где источник даёт треки: в ленте рекомендаций, в поиске или везде. Звук для игры он ищет всегда, пока включён. */
 export type SourceScope = 'all' | 'feed' | 'search'
@@ -224,7 +224,7 @@ export interface HomeFeed {
 
 export interface ResolvedStream {
   url: string
-  via: SearchSourceId | 'spotify'
+  via: SearchSourceId | 'spotify' | 'radio'
   quality: 'full' | 'preview'
   /** Поток HLS: играется через hls.js, а не напрямую в элементе audio. */
   hls?: boolean
@@ -399,7 +399,7 @@ export type MotionMode = 'smooth' | 'fast' | 'off' | 'system'
  * Bloom: современный Spatial/Silk стиль с шёлковым светом обложки, 3D CoverFlow на Главной и мягким стеклом без рамок.
  * Studio: Hi-Fi мастеринг-дека с верхней консолью, сплит-плеером, стерео VU-метром и строгой архитектурной сеткой.
  */
-export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'bloom' | 'studio'
+export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'eclipse'
 
 export interface Settings {
   theme: ThemeId
@@ -585,12 +585,13 @@ export const DEFAULT_SETTINGS: Settings = {
 export const SOURCE_META: Record<SourceId, { name: string; color: string; note: string }> = {
   local: { name: 'Мои файлы', color: '#a1a1aa', note: 'Файлы на компьютере' },
   soundcloud: { name: 'SoundCloud', color: '#ff5500', note: 'Полные треки' },
-  yandex: { name: 'Яндекс Музыка', color: '#ffcc00', note: 'Каталог и чарт России, звук ищется в других источниках' },
-  youtube: { name: 'YouTube Music', color: '#ff0033', note: 'Каталог, звук ищется в других источниках' },
+  yandex: { name: 'Яндекс Музыка', color: '#ffcc00', note: 'Каталог, чарт России и плеер Яндекс Музыки' },
+  youtube: { name: 'YouTube Music', color: '#ff0033', note: 'Встроенный плеер YouTube' },
   audius: { name: 'Audius', color: '#a855f7', note: 'Полные треки' },
   deezer: { name: 'Deezer', color: '#a238ff', note: 'Каталог и превью 30 сек' },
   apple: { name: 'Apple Music', color: '#fb5c74', note: 'Каталог и превью 30 сек' },
   spotify: { name: 'Spotify', color: '#1ed760', note: 'Каталог, звук ищется в других источниках' },
+  radio: { name: 'Радио', color: '#ee8056', note: 'Прямой эфир' },
   external: { name: 'Импорт', color: '#9ca3af', note: 'Ищется при запуске' }
 }
 
@@ -607,6 +608,7 @@ export interface NoctaApi {
   artistProfile(ref: ArtistRef): Promise<ArtistProfile>
   artistTop(name: string, spotifyLinks: string[]): Promise<ArtistTop | null>
   releases(artists: FollowedArtist[]): Promise<Release[]>
+  searchPlaylists(query: string): Promise<TopPlaylist[]>
   topPlaylists(): Promise<TopPlaylist[]>
   similar(track: Track): Promise<Track[]>
   resolve(track: Track): Promise<ResolvedStream>

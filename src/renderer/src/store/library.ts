@@ -103,6 +103,25 @@ function unique(tracks: Track[]): Track[] {
   return tracks.filter((t) => !seen.has(t.id) && Boolean(seen.add(t.id)))
 }
 
+const SEARCH_KEY = 'nocta.search.history'
+function readRecent(): Track[] {
+  try {
+    const data = JSON.parse(localStorage.getItem(SEARCH_KEY) ?? '[]')
+    return Array.isArray(data) ? data.filter(t => t?.id && t.title).slice(0, 24) : []
+  } catch { return [] }
+}
+
+export const useRecentSearch = create<{ tracks: Track[] }>(() => ({ tracks: readRecent() }))
+export function rememberSearch(track?: Track) {
+  if (track && !recording()) return
+  const tracks = track ? unique([track, ...useRecentSearch.getState().tracks]).slice(0, 24) : []
+  useRecentSearch.setState({ tracks })
+  try {
+    if (tracks.length) localStorage.setItem(SEARCH_KEY, JSON.stringify(tracks))
+    else localStorage.removeItem(SEARCH_KEY)
+  } catch { /* При запрете хранилища история остаётся в памяти. */ }
+}
+
 export const useLibrary = create<LibraryState>((set, get) => {
   const change = (patch: Partial<LibraryState>) => {
     set(patch)
@@ -189,7 +208,10 @@ export const useLibrary = create<LibraryState>((set, get) => {
       const event: PlayEvent = { trackId: track.id, title: track.title, artist: track.artist, at: Date.now(), fraction }
       change({ plays: [...get().plays, event].slice(-PLAYS_LIMIT) })
     },
-    clearHistory: () => change({ history: [], plays: [], mix: undefined }),
+    clearHistory: () => {
+      rememberSearch()
+      change({ history: [], plays: [], mix: undefined })
+    },
 
     createPlaylist(name, tracks = []) {
       const now = Date.now()
