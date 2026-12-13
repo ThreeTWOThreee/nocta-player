@@ -250,12 +250,12 @@ function saveSession(): void {
   useLibrary.getState().saveSession({ queue, index, positionSec: engine.position })
 }
 
-async function resolveChoice(track: Track): Promise<ResolvedStream> {
-  const choice = useLibrary.getState().sourceChoices[track.id]
+async function resolveChoice(track: Track, choice?: Track): Promise<ResolvedStream> {
   if (choice) {
     try {
       return await window.nocta.streamOf(choice)
-    } catch {
+    } catch (error) {
+      if (servicePlayer(track)) throw error
       // Выбранная версия могла исчезнуть с сервиса: тогда звук ищется как обычно.
     }
   }
@@ -269,7 +269,8 @@ async function startTrack(
   const { queue } = usePlayer.getState()
   const track = queue[index]
   if (!track) return
-  const widget = servicePlayer(track)
+  const choice = useLibrary.getState().sourceChoices[track.id]
+  const widget = choice ? null : servicePlayer(track)
   if (widget || track.source === 'radio') opts = { ...opts, crossfade: false, startAt: 0 }
   const token = ++loadToken
   const autoplay = opts.autoplay ?? true
@@ -295,7 +296,7 @@ async function startTrack(
       syncOutside()
       return
     }
-    const resolved = await resolveChoice(track)
+    const resolved = await resolveChoice(track, choice)
     if (token !== loadToken) return
     if (resolved.match) mergeTrack(track.id, resolved.match)
     if (opts.crossfade && !engine.paused) await engine.crossfadeTo(resolved)
@@ -323,7 +324,14 @@ async function startTrack(
     usePlayer.setState({ loading: false, playing: false })
     syncOutside()
     if ((e as Error).name === 'AbortError') return
-    failAndSkip((e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
+    const message = (e as Error).message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+    if (choice && servicePlayer(track)) {
+      useLibrary.getState().setSourceChoice(track.id, null)
+      toast(message || 'Не удалось включить выбранную версию', 'error')
+      void startTrack(index, { sameTrack: true })
+      return
+    }
+    failAndSkip(message)
   }
 }
 
@@ -448,8 +456,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     if (!track) return
     useLibrary.getState().setSourceChoice(track.id, option)
     // Отрывок длится 30 секунд: продолжить с середины песни в нём нельзя.
-    const startAt = option?.previewOnly ? undefined : engine.position
-    void startTrack(index, { startAt, autoplay: playing, sameTrack: true })
+    // Встроенный плеер не передаёт движку позицию и состояние воспроизведения.
+    const fromWidget = !loaded && Boolean(servicePlayer(track))
+    const startAt = fromWidget || option?.previewOnly ? undefined : engine.position
+    void startTrack(index, { startAt, autoplay: playing || fromWidget, sameTrack: true })
   },
   setVolume(volume) {
     set({ volume, muted: false })
