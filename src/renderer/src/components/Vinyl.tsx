@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { Track } from '../../../shared/types'
 import { usePlayer, useTime } from '../store/player'
 import { useSettings } from '../store/settings'
+import { PlayingCover } from './NowPlaying'
 import { Cover } from './ui'
 
 /** Оборот пластинки при перемотке рукой: один полный круг сдвигает трек на столько секунд. */
@@ -82,7 +83,7 @@ export function VinylDeck({ track }: { track: Track }) {
   const arm = playing || scratching ? ARM_OUTER + (ARM_INNER - ARM_OUTER) * progress : ARM_REST
   return (
     <div className={`vinyl-deck ${playing ? 'is-playing' : ''} ${scratching ? 'is-scratching' : ''}`}>
-      <Cover src={track.cover} alt={track.title} className="player-cover vinyl-sleeve" />
+      <PlayingCover track={track} className="player-cover vinyl-sleeve" />
       <span
         className="vinyl-platter"
         role="slider"

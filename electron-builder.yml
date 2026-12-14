@@ -4,7 +4,9 @@ directories:
   output: dist
   buildResources: build
 files:
-  - out/**
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
   - resources/**
   - package.json
   - '!**/*.map'

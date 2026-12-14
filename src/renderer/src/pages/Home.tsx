@@ -10,6 +10,7 @@ import { CardGrid, TrackCard, TrackList } from '../components/Tracks'
 import { SmokeFigure } from '../components/Nebula'
 import { CoverOrbit } from '../components/Aura'
 import { VinylCrate } from '../components/Vinyl'
+import { KineticMix } from '../components/Kinetic'
 import { tracksLabel } from '../lib/format'
 import { useKeepFilter } from '../lib/dislikes'
 import { buildMix, mixIsStale } from '../lib/mix'
@@ -388,6 +389,12 @@ function FrequentTab() {
   )
 }
 
+function KineticHero() {
+  const { tracks, busy, refresh } = useMix()
+  const { save } = useMixControls(tracks)
+  return <KineticMix tracks={tracks} busy={busy} refresh={() => refresh(true)} save={save} />
+}
+
 function EclipseHero() {
   const { tracks, busy, refresh, basis } = useMix()
   const { active, play, save } = useMixControls(tracks)
@@ -439,6 +446,7 @@ export function HomePage() {
       {uiStyle === 'liquid' && <LiquidHero />}
       {uiStyle === 'vinyl' && <VinylHero />}
       {uiStyle === 'eclipse' && <EclipseHero />}
+      {uiStyle === 'kinetic' && <KineticHero />}
       <div className="tabs home-tabs" role="tablist">
         {HOME_TABS.map(([id, label]) => (
           <button

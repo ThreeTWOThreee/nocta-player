@@ -1007,6 +1007,31 @@ async function main() {
     return 'день ↔ ночь'
   })
 
+  await check('Kinetic сохраняется, кольцо листает микс без смены воспроизведения', async () => {
+    await page.getByRole('radio', { name: /^Kinetic/ }).click()
+    await page.waitForSelector('html[data-ui="kinetic"]:not(.theme-reveal)')
+    try {
+      if ((await page.evaluate(() => window.nocta.getSettings())).uiStyle !== 'kinetic') throw new Error('Kinetic не сохранился')
+      await nav('Главная')
+      const ring = page.locator('.kinetic-ring')
+      await ring.waitFor()
+      const index = page.locator('.kinetic-index')
+      const initial = await index.innerText()
+      const nowPlaying = () => page.locator('.mini-title').allTextContents()
+      const before = await nowPlaying()
+      await ring.press('ArrowRight')
+      if (Number(initial.split('/')[1]) > 1 && initial === await index.innerText()) throw new Error('выбор не изменился')
+      await ring.press('ArrowLeft')
+      if (String(before) !== String(await nowPlaying())) throw new Error('выбор сам запустил трек')
+      await shot('09-kinetic')
+    } finally {
+      await nav('Настройки')
+      await page.locator('.settings-nav button').filter({ hasText: 'Оформление' }).click()
+      await page.getByRole('radio', { name: /^Original/ }).click()
+      await page.waitForSelector('html[data-ui="original"]:not(.theme-reveal)')
+    }
+  })
+
   await check('интерфейс Nebula: включается, все разделы на панели, поиск из выреза, возврат в Original', async () => {
     await page.getByRole('radio', { name: /^Nebula/ }).click()
     await page.waitForTimeout(760)

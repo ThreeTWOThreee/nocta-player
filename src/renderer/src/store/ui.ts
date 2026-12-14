@@ -120,22 +120,25 @@ export const useUi = create<UiState>((set, get) => ({
   navigate(route) {
     const current = get().route
     if (JSON.stringify(current) === JSON.stringify(route)) return
-    scrolls.push(document.querySelector<HTMLElement>('.content')?.scrollTop ?? 0)
-    scrolls.splice(0, Math.max(0, scrolls.length - HISTORY_MAX))
     animateChange(() => {
-      set({ route, history: [...get().history.slice(-(HISTORY_MAX - 1)), current], menu: null })
+      const previous = get().route
+      if (JSON.stringify(previous) === JSON.stringify(route)) return
+      scrolls.push(document.querySelector<HTMLElement>('.content')?.scrollTop ?? 0)
+      scrolls.splice(0, Math.max(0, scrolls.length - HISTORY_MAX))
+      set({ route, history: [...get().history.slice(-(HISTORY_MAX - 1)), previous], menu: null })
       scrollContent(0)
-    })
+    }, route.name === 'player' ? 'player-open' : current.name === 'player' ? 'player-close' : 'page-forward')
   },
   back() {
-    const history = [...get().history]
-    const route = history.pop()
-    if (!route) return
-    const top = scrolls.pop() ?? 0
+    const { history, route } = get()
+    if (!history.length) return
     animateChange(() => {
-      set({ route, history })
-      scrollContent(top)
-    })
+      const stack = [...get().history]
+      const previous = stack.pop()
+      if (!previous) return
+      set({ route: previous, history: stack })
+      scrollContent(scrolls.pop() ?? 0)
+    }, route.name === 'player' ? 'player-close' : history.at(-1)?.name === 'player' ? 'player-open' : 'page-back')
   },
   toast(text, kind = 'info') {
     // Одна ошибка из нескольких запросов подряд: одно уведомление, а не стопка одинаковых поверх страницы.

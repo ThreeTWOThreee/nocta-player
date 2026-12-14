@@ -27,22 +27,15 @@ export function currentKind(): 'dark' | 'light' {
   return themeKind(resolveTheme(theme, systemDark), customTheme)
 }
 
-export function changeTheme(theme: ThemeId, origin?: { x: number; y: number }): void {
-  animateThemeChange(() => {
-    applyTheme(theme, useSettings.getState().settings.customTheme)
-    useSettings.getState().update({ theme })
-  }, origin)
+export function changeTheme(theme: ThemeId): void {
+  animateThemeChange(() => useSettings.getState().update({ theme }))
 }
 
-/** Интерфейс целиком: метка на корне включает стили Nebula, разметка меняется вслед за настройкой. */
-export function changeUiStyle(uiStyle: UiStyle, origin?: { x: number; y: number }): void {
-  animateThemeChange(() => {
-    document.documentElement.dataset.ui = uiStyle
-    useSettings.getState().update({ uiStyle })
-  }, origin)
+export function changeUiStyle(uiStyle: UiStyle): void {
+  animateThemeChange(() => useSettings.getState().update({ uiStyle }))
 }
 
-/** Быстрый переключатель в заголовке: день и ночь. */
-export function toggleDayNight(origin?: { x: number; y: number }): void {
-  changeTheme(currentKind() === 'dark' ? 'light' : 'dark', origin)
+/** Считаем направление внутри обновления, чтобы не потерять двойное нажатие. */
+export function toggleDayNight(): void {
+  animateThemeChange(() => useSettings.getState().update({ theme: currentKind() === 'dark' ? 'light' : 'dark' }))
 }

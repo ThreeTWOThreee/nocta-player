@@ -128,7 +128,7 @@ export function TitleBar() {
           type="button"
           aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
           title={dark ? 'Светлая тема' : 'Тёмная тема'}
-          onClick={(e) => toggleDayNight({ x: e.clientX, y: e.clientY })}
+          onClick={toggleDayNight}
         >
           {dark ? <Sun size={15} /> : <Moon size={15} />}
         </button>

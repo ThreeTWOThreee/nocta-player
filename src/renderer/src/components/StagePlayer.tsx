@@ -14,6 +14,7 @@ import { ArtistLinks } from './ArtistLinks'
 import { AtmosphereButton } from './AtmospherePanel'
 import { SoundpadButton } from './SoundpadPanel'
 import { DislikeButton, LikeButton, ProgressBar, useCurrentTrack } from './Controls'
+import { PlayingCover } from './NowPlaying'
 import { Cover, IconButton } from './ui'
 
 type WidgetKind = 'audio' | 'queue' | 'activity' | 'friends' | 'timer'
@@ -490,7 +491,7 @@ export function StagePlayer({ track, onExit }: { track: Track; onExit(): void })
       <div className="stage-grid">
         <div className="stage-left">
           <div className="stage-cover-card">
-            <Cover src={track.cover} alt={track.title} className="stage-cover-img player-cover" />
+            <PlayingCover track={track} className="stage-cover-img player-cover" />
             <span className={`stage-now-pill ${playing ? 'is-live' : ''}`}>
               <i />
               Сейчас играет
@@ -499,7 +500,7 @@ export function StagePlayer({ track, onExit }: { track: Track; onExit(): void })
 
           <div className="stage-bar">
             <div className="stage-bar-top">
-              <div className="stage-bar-title">
+              <div key={track.id} className="stage-bar-title track-enter">
                 <strong>{track.title}</strong>
                 <span>
                   <ArtistLinks artist={track.artist} />

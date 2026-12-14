@@ -1,0 +1,312 @@
+.ui-preview.is-kinetic {
+  background: radial-gradient(ellipse at 64% 46%, #4c3692, #14102b 72%);
+}
+.ui-preview.is-kinetic::before {
+  content: '';
+  position: absolute;
+  inset: 12% 8% 12% 36%;
+  border-radius: 50%;
+  transform: rotate(-23deg);
+  background: repeating-conic-gradient(#e2dbff 0deg 1deg, #7753ff 2deg 4deg, #2b195c 5deg 6deg);
+  -webkit-mask-image: radial-gradient(ellipse, transparent 33%, #000 35% 70%);
+}
+.ui-preview.is-kinetic::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  top: 45%;
+  width: 28%;
+  height: 14%;
+  background: #c4ff5c;
+  border-radius: 30px;
+}
+
+:root[data-ui='kinetic'] .app {
+  --accent: #c4ff5c;
+  --accent-rgb: 196, 255, 92;
+  --kinetic-ink: #171829;
+  --violet: #b8a9ff;
+  --radius: 16px;
+  --radius-l: 24px;
+  background: radial-gradient(ellipse at 68% 0, #674ed320, transparent 70%), var(--bg);
+}
+:root[data-ui='kinetic'][data-kind='light'] .app {
+  --accent: #5234c2;
+  --accent-rgb: 82, 52, 194;
+  --kinetic-ink: white;
+  --violet: #5234c2;
+}
+:root[data-ui='kinetic']:not([data-mobile]) .rail {
+  border-right: 1px solid var(--line);
+  background: var(--bg-overlay);
+}
+:root[data-ui='kinetic']:not([data-mobile]) .page:not(.settings-page) {
+  padding-left: clamp(16px, 2.2vw, 32px);
+}
+:root[data-ui='kinetic'] .rail .rail-btn.is-active,
+:root[data-ui='kinetic'] .play-btn,
+:root[data-ui='kinetic'] .btn-primary {
+  background: var(--accent);
+  color: var(--kinetic-ink);
+}
+:root[data-ui='kinetic'] .rail .rail-btn { border-radius: 16px; }
+:root[data-ui='kinetic'] .tabs {
+  border: none;
+  padding: 0;
+  gap: 6px;
+  background: transparent;
+}
+:root[data-ui='kinetic'] .tabs button {
+  border-radius: 24px;
+  background: var(--hover);
+  min-height: 38px;
+}
+:root[data-ui='kinetic'] .tabs button.is-active {
+  background: var(--violet);
+  color: var(--kinetic-ink);
+}
+:root[data-ui='kinetic'] .section-head h2,
+:root[data-ui='kinetic'] .player-heading h1 {
+  font-family: 'Unbounded Variable', sans-serif;
+  font-weight: 580;
+  letter-spacing: -.045em;
+}
+:root[data-ui='kinetic'] .section-head h2 { font-size: 17px; }
+:root[data-ui='kinetic'] .section-head h2 svg { color: var(--violet); }
+:root[data-ui='kinetic'] .player-heading h1 { line-height: 1.25; overflow-wrap: anywhere; }
+:root[data-ui='kinetic'] .btn { border-radius: 32px; }
+:root[data-ui='kinetic'] .transport-card {
+  background: var(--hover);
+  border-radius: 40px;
+}
+:root[data-ui='kinetic'] .play-btn-lg {
+  height: 60px;
+  width: 60px;
+  box-shadow: 0 6px 24px rgba(var(--accent-rgb), .16);
+}
+:root[data-ui='kinetic'] .slider { --fill: var(--accent); }
+:root[data-ui='kinetic'] .slider::-webkit-slider-thumb { background: var(--accent); }
+:root[data-ui='kinetic'] .source-switch {
+  min-height: 34px;
+  padding-inline: 12px;
+  background: var(--hover);
+  color: var(--text-2);
+  border-radius: 18px;
+}
+:root[data-ui='kinetic'] .mini {
+  outline: 1px solid rgba(var(--accent-rgb), .28);
+}
+:root[data-ui='kinetic'] .player-art::before,
+:root[data-ui='kinetic'] .player-art::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2%;
+  border-radius: var(--radius-l);
+  background: var(--violet);
+  transform: rotate(-6deg);
+  transition: transform var(--slow) var(--spring);
+}
+:root[data-ui='kinetic'] .player-art::after {
+  background: var(--accent);
+  transform: rotate(5deg);
+}
+:root[data-ui='kinetic'] .player-art { isolation: isolate; margin: 12px; }
+:root[data-ui='kinetic'] .player-art:active::before { transform: rotate(-11deg); }
+:root[data-ui='kinetic'] .player-art:active::after { transform: rotate(10deg); }
+
+/* Края пластинок показываем, когда сама обложка уже подлетела к стопке. */
+:root[data-ui='kinetic'].player-open .player-art::before,
+:root[data-ui='kinetic'].player-open .player-art::after,
+:root.player-open .player-art-actions {
+  animation: sleeves-in var(--slow) var(--ease) both;
+}
+@keyframes sleeves-in {
+  0%, 60% { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Кольцо микса */
+.kinetic-mix {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  margin-bottom: 22px;
+  padding: clamp(26px, 3vw, 46px) clamp(28px, 4vw, 62px);
+  border-radius: 30px;
+  color: #faf8ff;
+  background:
+    radial-gradient(ellipse at 77% 53%, #4c327e 0%, #322561 23%, transparent 55%),
+    linear-gradient(110deg, #16132b, #211940 60%, #140f2c);
+  box-shadow: inset 0 0 0 1px #c1b8ff22;
+}
+.kinetic-mix::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#e3deff36 1px, transparent 1.2px) center / 18px 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 24%, black);
+}
+.kinetic-label,
+.kinetic-index {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #c4ff5c;
+  font: 560 11px 'Unbounded Variable', sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .19em;
+}
+.kinetic-index {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  color: #e1d8ff;
+  font-size: 10px;
+  letter-spacing: .08em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.kinetic-mix h1 {
+  font: 620 clamp(36px, 4.8vw, 73px)/1.2 'Unbounded Variable', sans-serif;
+  letter-spacing: -.065em;
+  margin: 18px 0;
+}
+.kinetic-mix h1 span { color: #c4ff5c; }
+.kinetic-ring {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0 1% 0 auto;
+  width: 49%;
+  border-radius: 50%;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+.kinetic-ring:active { cursor: grabbing; }
+.kinetic-ring svg {
+  position: relative;
+  color: #e4dcff;
+  pointer-events: none;
+  transition: transform var(--normal) var(--spring), opacity var(--normal);
+}
+.kinetic-ring:active svg { transform: scale(.7); opacity: 0; }
+.kinetic-ring:focus-visible { outline-offset: -8px; outline-color: #c4ff5c; }
+.kinetic-ring canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: transform var(--slow) var(--spring);
+}
+.kinetic-ring:active canvas { transform: scale(.945); }
+.kinetic-actions, .kinetic-selection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kinetic-selection {
+  width: min(47%, 370px);
+  gap: 14px;
+}
+.kinetic-selection > div {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.kinetic-selection strong, .kinetic-selection small {
+  display: block;
+  font-size: 16px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kinetic-selection small { color: #d0cbe9; font-size: 13px; }
+.kinetic-actions { margin-top: 26px; }
+.kinetic-mix .icon-btn {
+  height: 46px;
+  width: 46px;
+  border: 1px solid #e9e4ff3d;
+  background: #ffffff0c;
+  color: #fff;
+}
+:root[data-ui='kinetic'] .kinetic-actions .btn {
+  height: 48px;
+  min-width: 140px;
+  touch-action: manipulation;
+  padding: 0 28px;
+  background: #c4ff5c;
+  color: #171829;
+  font-weight: 750;
+  font-size: 15px;
+}
+
+/* Отклик на мышь, касание и клавиатуру */
+:root[data-ui='kinetic'] :is(.btn, .tabs button, .icon-btn, .rail-btn, .play-btn, .segmented button, .source-switch, .track, .settings-nav button) {
+  transition: transform var(--normal) var(--spring), background-color var(--fast), color var(--fast);
+}
+:root[data-ui='kinetic'] :is(.btn, .tabs button, .icon-btn, .rail-btn, .play-btn, .segmented button, .source-switch, .settings-nav button):active:not(:disabled) {
+  transform: scale(.91);
+  transition-duration: 65ms;
+}
+:root[data-ui='kinetic'] :is(.card-button, .ui-style-card, .radio-shelf button, .cover-swipe:not(.is-dragging)) {
+  transform: perspective(700px) rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+  transition: transform var(--normal) var(--ease);
+}
+:root[data-ui='kinetic'] :is(.card-button, .ui-style-card, .radio-shelf button, .cover-swipe:not(.is-dragging)):active {
+  transform: perspective(700px) rotateX(-4deg) scale(.96);
+}
+:root[data-ui='kinetic'] :is(.rail-btn.is-active, .icon-btn.is-active, .play-btn) svg:not(.spin) {
+  animation: kinetic-pop var(--slow) var(--spring);
+}
+@keyframes kinetic-pop {
+  from { transform: rotate(-18deg) scale(.66); }
+}
+@media (hover: hover) {
+  .kinetic-ring:hover:not(:active) canvas { transform: scale(1.035); }
+  .kinetic-mix .icon-btn:hover:not(:disabled) { background: #ffffff24; color: #c4ff5c; }
+  :root[data-ui='kinetic'] .kinetic-actions .btn:hover:not(:disabled) { background: #dcff95; }
+  :root[data-ui='kinetic'] :is(.btn, .icon-btn, .tabs button, .rail-btn, .source-switch):hover:not(:disabled):not(:active) {
+    transform: translateY(-2px) scale(1.035);
+  }
+  :root[data-ui='kinetic'] .play-btn:hover:not(:active) { transform: scale(1.1) rotate(-6deg); }
+  :root[data-ui='kinetic'] .track:hover { transform: translateX(3px); }
+}
+
+@media (max-width: 690px) {
+  .kinetic-mix {
+    align-items: center;
+    padding: 18px 16px 20px;
+    margin-bottom: 16px;
+    border-radius: 24px;
+    background: radial-gradient(ellipse at 50% 42%, #533696 0%, #251c4c 43%, #17132c 78%);
+  }
+  .kinetic-label { align-self: flex-start; font-size: 10px; }
+  .kinetic-index { top: 20px; right: 18px; bottom: auto; }
+  .kinetic-mix h1 { margin: 10px 0 0; font-size: clamp(28px, 8.5vw, 46px); }
+  .kinetic-ring { position: relative; inset: auto; width: 100%; height: clamp(140px, 24vh, 245px); }
+  .kinetic-selection { width: 100%; gap: 8px; }
+  .kinetic-actions { margin-top: 16px; }
+  :root[data-ui='kinetic'] .kinetic-actions .btn { padding: 0 16px; min-width: 124px; }
+  :root[data-ui='kinetic'] .player-art { width: min(88%, 37vh); margin: 14px auto; }
+  :root[data-ui='kinetic'] .section-head h2 { font-size: 15px; }
+  :root[data-ui='kinetic'] .tabs button { padding-inline: 9px; font-size: 12px; min-height: 44px; }
+}
+:root[data-ui='kinetic'][data-mobile] .mini-controls > button { width: 44px; height: 44px; }
+:root[data-ui='kinetic'][data-mobile] .has-mini .page { padding-bottom: 100px; }
+:root[data-ui='kinetic'][data-mobile] .source-switch { min-height: 42px; }
+:root[data-mobile] .service-open .kinetic-ring { height: clamp(110px, 16vh, 155px); }
+@media (max-height: 740px) and (max-width: 690px) {
+  :root[data-mobile] .service-open .kinetic-mix { padding-block: 10px; }
+  :root[data-mobile] .service-open .kinetic-label { font-size: 9px; }
+  :root[data-mobile] .service-open .kinetic-index { top: 12px; }
+  :root[data-mobile] .service-open .kinetic-mix h1 { font-size: 21px; margin: 3px 0; }
+  :root[data-mobile] .service-open .kinetic-ring { height: 12vh; }
+  :root[data-mobile] .service-open .kinetic-actions { margin-top: 6px; }
+}

@@ -1,7 +1,11 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, SkipBack, SkipForward, X } from 'lucide-react'
+import { IconButton } from './components/ui'
+import { islandStyle } from '../../shared/types'
 import { Rail, RestartBar, TitleBar } from './components/Chrome'
 import { useCurrentTrack } from './components/Controls'
 import { MiniPlayer } from './components/MiniPlayer'
+import { KineticTilt } from './components/Kinetic'
 import { NebulaSmoke, TopSearch } from './components/Nebula'
 import { AuraSky } from './components/Aura'
 import { LiquidLight, LiquidWall } from './components/Liquid'
@@ -19,6 +23,7 @@ import {
 } from './components/Overlays'
 import { accentFor, dominantColor, hexToRgb, type Rgb } from './lib/color'
 import { applyTheme, currentKind, setSystemDark } from './lib/theme'
+import { animateMorph, animateThemeChange } from './lib/transitions'
 import { HomePage } from './pages/Home'
 import { ArtistPage } from './pages/Artist'
 import { CollectionPage } from './pages/Collection'
@@ -68,6 +73,7 @@ function useTheme() {
   const accentFromCover = useSettings((s) => s.settings.accentFromCover)
   const customAccent = useSettings((s) => s.settings.accent)
   const cover = useCurrentTrack()?.cover
+  const [coverColor, setCoverColor] = useState<Rgb | null>(null)
   const [systemTick, setSystemTick] = useState(0)
 
   useEffect(() => {
@@ -76,14 +82,18 @@ function useTheme() {
       setSystemTick((n) => n + 1)
     })
     return window.nocta.onSystemTheme((dark) => {
-      setSystemDark(dark)
-      setSystemTick((n) => n + 1)
+      const update = () => {
+        setSystemDark(dark)
+        setSystemTick((n) => n + 1)
+      }
+      if (useSettings.getState().settings.theme === 'system') animateThemeChange(update)
+      else update()
     })
   }, [])
 
-  useEffect(() => applyTheme(theme, customTheme), [theme, customTheme, systemTick])
+  useLayoutEffect(() => applyTheme(theme, customTheme), [theme, customTheme, systemTick])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.motion = motion
   }, [motion])
 
@@ -92,10 +102,10 @@ function useTheme() {
     document.documentElement.dataset.ui = uiStyle
   }, [uiStyle])
 
-  // Плеер островком (в Aura, Liquid и Eclipse всегда), стекло Liquid и размеры панелей, которые меняет правый щелчок.
+  // Плеер островком, стекло Liquid и размеры панелей, которые меняет правый щелчок.
   useLayoutEffect(() => {
     const root = document.documentElement
-    root.dataset.mini = miniIsland || uiStyle === 'aura' || uiStyle === 'liquid' || uiStyle === 'eclipse' ? 'island' : 'default'
+    root.dataset.mini = miniIsland || islandStyle(uiStyle) ? 'island' : 'default'
     root.dataset.tint = liquidTint
     root.style.setProperty('--island-scale', String(islandScale / 100))
     root.style.setProperty('--dock-scale', String(auraDockScale / 100))
@@ -104,7 +114,20 @@ function useTheme() {
   // Масштаб на уровне окна: CSS-zoom на корне ломал высоту и ширину каркаса.
   useEffect(() => window.nocta.setZoom(uiScale / 100), [uiScale])
 
+  // Смена дня и ночи использует уже рассчитанный цвет без повторной загрузки обложки.
   useEffect(() => {
+    if (!accentFromCover || !cover) {
+      setCoverColor(null)
+      return
+    }
+    let alive = true
+    dominantColor(cover).catch(() => null).then((color) => {
+      if (alive) setCoverColor(color)
+    })
+    return () => { alive = false }
+  }, [accentFromCover, cover])
+
+  useLayoutEffect(() => {
     const root = document.documentElement
     const light = currentKind() === 'light'
     const apply = ({ r, g, b }: Rgb) => {
@@ -112,27 +135,14 @@ function useTheme() {
       root.style.setProperty('--accent', `rgb(${c})`)
       root.style.setProperty('--accent-rgb', c)
     }
-    const fallback = () => {
+    if (accentFromCover && cover && coverColor) {
+      apply(accentFor(coverColor, light))
+    } else {
       const custom = hexToRgb(customAccent)
       const white = custom.r > 240 && custom.g > 240 && custom.b > 240
       apply(white ? (light ? INK : custom) : accentFor(custom, light))
     }
-    let alive = true
-    if (accentFromCover && cover) {
-      dominantColor(cover)
-        .then((color) => {
-          if (!alive) return
-          if (color) apply(accentFor(color, light))
-          else fallback()
-        })
-        .catch(() => alive && fallback())
-    } else {
-      fallback()
-    }
-    return () => {
-      alive = false
-    }
-  }, [accentFromCover, cover, customAccent, theme, customTheme, systemTick])
+  }, [accentFromCover, cover, coverColor, customAccent, theme, customTheme, systemTick])
 }
 
 function useKeyboard() {
@@ -374,9 +384,11 @@ export function App() {
   }, [])
 
   const widget = usePlayer(s => s.widget)
+  const [folded, setFolded] = useState(false)
+  const expanded = !!widget && !folded
   const showMini = hasTrack && routeName !== 'player' && !asleep
   return (
-    <div className={`app ${showMini ? 'has-mini' : ''}`}>
+    <div className={`app ${showMini ? 'has-mini' : ''} ${expanded ? 'service-open' : ''}`}>
       {/* В Live-режиме свой размытый фон на уровне .app; в остальных — фон текущей темы. */}
       {!asleep &&
         (stageActive ? (
@@ -389,6 +401,7 @@ export function App() {
           <Ambient />
         ))}
       {!stageActive && uiStyle === 'liquid' && <LiquidLight />}
+      {!asleep && uiStyle === 'kinetic' && <KineticTilt />}
       <TitleBar />
       <RestartBar />
       <div className="body">
@@ -399,17 +412,23 @@ export function App() {
           <main className="content" data-route={routeName}>{ready && !asleep && <Route />}</main>
           {nebulaDesk && routeName !== 'search' && <TopSearch />}
         </div>
+        {widget && (
+          <aside className="service-player" aria-label="Плеер сервиса">
+            <header>
+              <IconButton label="Предыдущий трек" onClick={() => usePlayer.getState().prev()}><SkipBack size={18} /></IconButton>
+              <IconButton label="Следующий трек" onClick={() => usePlayer.getState().next()}><SkipForward size={18} /></IconButton>
+              <button className="btn" onClick={() => window.nocta.openExternal(widget.link)}>Открыть в сервисе</button>
+              <IconButton label={folded ? 'Развернуть плеер сервиса' : 'Свернуть плеер сервиса'}
+                aria-expanded={expanded} onClick={() => animateMorph('player-morph', () => setFolded((value) => !value))}>
+                {folded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              </IconButton>
+              <IconButton label="Закрыть плеер" onClick={() => usePlayer.setState({ widget: null })}><X size={18} /></IconButton>
+            </header>
+            <iframe hidden={folded} key={widget.embed} title="Плеер сервиса" src={widget.embed} allow="autoplay; encrypted-media; fullscreen" />
+          </aside>
+        )}
       </div>
       {showMini && <MiniPlayer />}
-      {widget && <aside className="service-player" aria-label="Плеер сервиса">
-        <header>
-          <button className="btn" onClick={() => usePlayer.getState().prev()}>Назад</button>
-          <button className="btn" onClick={() => window.nocta.openExternal(widget.link)}>Открыть в сервисе</button>
-          <button className="btn" onClick={() => usePlayer.getState().next()}>Далее</button>
-          <button className="btn" aria-label="Закрыть плеер" onClick={() => usePlayer.setState({ widget: null })}>×</button>
-        </header>
-        <iframe key={widget.embed} title="Плеер сервиса" src={widget.embed} allow="autoplay; encrypted-media; fullscreen" />
-      </aside>}
       <EqPanel />
       <AtmospherePanel />
       <SoundpadPanel />

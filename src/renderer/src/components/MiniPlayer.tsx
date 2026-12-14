@@ -1,4 +1,6 @@
 import { SkipBack, SkipForward, SlidersHorizontal } from 'lucide-react'
+import { islandStyle } from '../../../shared/types'
+import { PlayingCover, useTrackSwipe } from './NowPlaying'
 import { usePlayer } from '../store/player'
 import { useSettings } from '../store/settings'
 import { useUi } from '../store/ui'
@@ -23,10 +25,8 @@ export function MiniPlayer() {
   const vinyl = useSettings((s) => s.settings.uiStyle === 'vinyl')
   const playing = usePlayer((s) => s.playing)
   const backdrop = useSettings((s) => s.settings.uiStyle !== 'original' || s.settings.miniIsland)
-  // Островок (Aura, Liquid, Eclipse или настройка): правый щелчок по нему открывает его размер.
-  const island = useSettings(
-    (s) => s.settings.miniIsland || s.settings.uiStyle === 'aura' || s.settings.uiStyle === 'liquid' || s.settings.uiStyle === 'eclipse'
-  )
+  const island = useSettings((s) => s.settings.miniIsland || islandStyle(s.settings.uiStyle))
+  const swipe = useTrackSwipe(() => navigate({ name: 'player' }), true)
   const size = useSizeMenu('island')
   if (!track) return null
   return (
@@ -45,12 +45,12 @@ export function MiniPlayer() {
           className="mini-track"
           aria-label="Открыть плеер"
           title="Открыть плеер"
-          onClick={() => navigate({ name: 'player' })}
+          {...swipe}
         >
           <span className="mini-open">
-            {vinyl ? <VinylRecord cover={track.cover} spinning={playing} className="vinyl-mini" /> : <Cover src={track.cover} />}
+            {vinyl ? <VinylRecord cover={track.cover} spinning={playing} className="vinyl-mini" /> : <PlayingCover track={track} />}
           </span>
-          <span className="mini-meta">
+          <span key={track.id} className="mini-meta track-enter">
             <strong className="mini-title">{track.title}</strong>
             <small>{track.artist}</small>
           </span>

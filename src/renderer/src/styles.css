@@ -1084,6 +1084,65 @@ input[type='color'] {
   position: relative;
 }
 
+.cover-swipe {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-l);
+  touch-action: pan-y pinch-zoom;
+}
+
+.mini-track {
+  touch-action: pinch-zoom;
+}
+
+.mini-track,
+.cover-swipe {
+  transform: translate(calc(var(--swipe, 0) * 1px), var(--pull, 0px)) rotate(calc(var(--swipe, 0) * .12deg));
+  transition: transform var(--normal) var(--spring);
+}
+
+.mini-track.is-dragging,
+.cover-swipe.is-dragging {
+  transition: none;
+}
+
+.player-art-actions > * {
+  pointer-events: auto;
+}
+
+.playing-cover img,
+.playing-placeholder {
+  position: absolute;
+  inset: 0;
+}
+
+.playing-cover .is-loading { opacity: 0; }
+.playing-cover .is-ready,
+.playing-placeholder {
+  animation: cover-in var(--slow) var(--ease);
+}
+
+.playing-placeholder {
+  display: grid;
+  place-items: center;
+  color: white;
+  background:
+    repeating-radial-gradient(circle at 98% 4%, transparent 0 5%, #ffffff1c 5.2% 5.4%),
+    linear-gradient(145deg, hsl(var(--hue), 58%, 47%), #171628);
+}
+
+.track-enter {
+  animation: track-in var(--normal) var(--ease);
+}
+
+@keyframes cover-in {
+  from { opacity: 0; transform: scale(1.065); }
+}
+
+@keyframes track-in {
+  from { opacity: .15; transform: translateY(7px); }
+}
+
 .player-cover {
   width: 100%;
   aspect-ratio: 1;
@@ -1102,6 +1161,7 @@ input[type='color'] {
 }
 
 .player-art-actions {
+  pointer-events: none;
   position: absolute;
   right: 14px;
   bottom: 14px;
@@ -1397,6 +1457,8 @@ input[type='color'] {
 
 .player-extras {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
 }
@@ -1409,10 +1471,12 @@ input[type='color'] {
 }
 
 .volume-wide {
-  flex: 1;
+  flex: 1 1 148px;
   width: auto;
-  min-width: 0;
+  min-width: 148px;
 }
+
+.volume .slider { min-width: 0; }
 
 .volume-value {
   width: 26px;
@@ -2599,43 +2663,55 @@ input[type='color'] {
   view-transition-name: np-cover;
 }
 
-.theme-reveal .content,
-.theme-reveal .titlebar,
-.theme-reveal .rail,
-.theme-reveal .mini-track .cover,
-.theme-reveal .player-cover,
-.theme-reveal .stage-bg {
-  view-transition-name: none;
+/* Переход не перехватывает нажатия на управление и повторную навигацию. */
+::view-transition {
+  pointer-events: none;
 }
 
-/* Панель разделов и заголовок не мигают при переходах между страницами. */
+::view-transition-group(*) {
+  animation-duration: var(--normal);
+}
+
+.theme-reveal::view-transition-group(root) {
+  animation-duration: var(--slow);
+}
+
 ::view-transition-old(app-titlebar),
+::view-transition-old(app-rail) {
+  animation: none;
+  opacity: 0;
+}
+
 ::view-transition-new(app-titlebar),
-::view-transition-old(app-rail),
 ::view-transition-new(app-rail) {
   animation: none;
 }
 
-/* Старая страница мягко растворяется, новая плавно проявляется поверх без рывка и двойного прыжка. */
+:root.page-forward { --page-enter: 24px 0; --page-exit: -14px 0; }
+:root.page-back { --page-enter: -24px 0; --page-exit: 14px 0; }
+:root.player-open { --page-enter: 0 44px; --page-exit: 0 -12px; }
+:root.player-close { --page-enter: 0 -12px; --page-exit: 0 44px; }
+
 ::view-transition-old(page) {
-  animation: page-out 210ms var(--ease) both;
+  animation: page-out var(--normal) var(--ease) both;
 }
 
 ::view-transition-new(page) {
-  animation: page-in var(--normal) var(--ease) both;
+  animation: page-in var(--slow) var(--ease) both;
 }
 
 ::view-transition-old(stage-bg) {
-  animation: fade-out 340ms var(--ease) both;
+  animation: fade-out var(--slow) var(--ease) both;
 }
 
 ::view-transition-new(stage-bg) {
-  animation: page-in 340ms var(--ease) both;
+  animation: theme-in var(--slow) var(--ease) both;
 }
 
 ::view-transition-group(np-cover) {
+  z-index: 1;
   animation-duration: var(--slow);
-  animation-timing-function: var(--ease);
+  animation-timing-function: cubic-bezier(.24, .76, .22, 1);
 }
 
 /* Смена вида плеера: обложка, название, полоса и кнопки переезжают, остальное тает и проявляется. */
@@ -2725,13 +2801,16 @@ input[type='color'] {
 @keyframes page-out {
   to {
     opacity: 0;
-    transform: scale(0.994);
+    translate: var(--page-exit, 0 0);
+    transform: scale(.986);
   }
 }
 
 @keyframes page-in {
   from {
     opacity: 0;
+    translate: var(--page-enter, 0 0);
+    transform: scale(.986);
   }
 }
 
@@ -2740,6 +2819,12 @@ input[type='color'] {
 .tabs + *,
 .settings-card > .setting-row {
   animation: rise var(--normal) var(--ease) backwards;
+}
+
+/* Контент не должен ещё раз сдвигаться под движущейся страницей и общей обложкой. */
+@supports (view-transition-name: page) {
+  .page > *,
+  .mini { animation-name: none; }
 }
 
 .page > :nth-child(2) { animation-delay: 24ms; }
@@ -5726,8 +5811,8 @@ kbd {
 }
 
 :root[data-mobile] .overlay-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
 }
 
 :root[data-mobile] .player-main {
@@ -5770,8 +5855,6 @@ kbd {
 }
 
 :root[data-mobile] .player-extras {
-  flex-wrap: wrap;
-  justify-content: center;
   gap: 8px;
 }
 

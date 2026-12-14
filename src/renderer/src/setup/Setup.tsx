@@ -15,7 +15,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { SetupInfo, SetupOptions, SetupProgress } from '../../../shared/setup'
 import { installRelation, type InstallRelation } from '../../../shared/update'
 import { resolveTheme, themeKind, type CustomTheme, type ThemeId } from '../../../shared/themes'
@@ -168,14 +168,11 @@ function Install({ info, onUninstall }: { info: SetupInfo; onUninstall(): void }
   const go = (next: Step) => animateChange(() => setStep(next))
   const set = (patch: Partial<SetupOptions>) => setOptions((o) => ({ ...o, ...patch }))
 
-  const pickTheme = (next: ThemeId, e: MouseEvent) => {
-    animateThemeChange(
-      () => {
-        applyAttributes(next, info.systemDark)
-        setTheme(next)
-      },
-      { x: e.clientX, y: e.clientY }
-    )
+  const pickTheme = (next: ThemeId) => {
+    animateThemeChange(() => {
+      applyAttributes(next, info.systemDark)
+      setTheme(next)
+    })
     void window.noctaSetup.setTheme(next)
   }
 
@@ -229,7 +226,7 @@ function Install({ info, onUninstall }: { info: SetupInfo; onUninstall(): void }
             className="setup-theme"
             aria-label={dark ? 'Светлая тема' : 'Тёмная тема'}
             title={dark ? 'Светлая тема' : 'Тёмная тема'}
-            onClick={(e) => pickTheme(dark ? 'light' : 'dark', e)}
+            onClick={() => pickTheme(dark ? 'light' : 'dark')}
           >
             {dark ? <Sun size={15} /> : <Moon size={15} />}
           </button>
@@ -342,7 +339,7 @@ function Install({ info, onUninstall }: { info: SetupInfo; onUninstall(): void }
                     role="radio"
                     aria-checked={theme === id}
                     className={`setup-theme-card theme-${id} ${theme === id ? 'is-active' : ''}`}
-                    onClick={(e) => pickTheme(id, e)}
+                    onClick={() => pickTheme(id)}
                   >
                     <span className="setup-preview">
                       <i />

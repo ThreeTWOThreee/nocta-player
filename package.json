@@ -1,7 +1,7 @@
 {
   "name": "nocta-player",
   "productName": "Nocta",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "Музыкальный плеер для Windows без рекламы",
   "author": "Nocta",
   "private": true,

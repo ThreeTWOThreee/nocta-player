@@ -25,6 +25,7 @@ import { SoundpadButton } from '../components/SoundpadPanel'
 import { CommentsPanel } from '../components/Comments'
 import { RoomBar } from '../components/RoomBar'
 import { StagePlayer } from '../components/StagePlayer'
+import { PlayingCover, useTrackSwipe } from '../components/NowPlaying'
 import { VinylDeck } from '../components/Vinyl'
 import { useCurrentTrack, DislikeButton, LikeButton, PlayButton, ProgressBar, Transport, Visualizer, VolumeControl } from '../components/Controls'
 import { Cover, EmptyState, IconButton, PreviewChip } from '../components/ui'
@@ -53,6 +54,8 @@ export function PlayerPage() {
   // «Больше кнопок» и «Меньше кнопок» меняют саму настройку: вид плеера помнится между страницами и запусками.
   const lean = useSettings((s) => s.settings.playerLayout === 'minimal')
   const vinyl = useSettings((s) => s.settings.uiStyle === 'vinyl')
+  const coverAction = usePlayer((s) => s.widget ? 'Остановить плеер сервиса' : s.playing ? 'Поставить на паузу' : 'Начать воспроизведение')
+  const swipe = useTrackSwipe(() => usePlayer.getState().toggle())
   const testMode = useSettings((s) => s.settings.testPlayerMode)
   const updateSettings = useSettings((s) => s.update)
   const setLayout = (playerLayout: 'full' | 'minimal') => animateMorph('player-morph', () => updateSettings({ playerLayout }))
@@ -101,7 +104,11 @@ export function PlayerPage() {
     <div className="page player-page">
       <div className="player-top">
         <div className="player-art">
-          {vinyl ? <VinylDeck track={track} /> : <Cover src={track.cover} alt={track.title} className="player-cover" />}
+          {vinyl ? <VinylDeck track={track} /> : (
+            <button type="button" className="cover-swipe" aria-label={coverAction} title={coverAction} {...swipe}>
+              <PlayingCover track={track} className="player-cover" />
+            </button>
+          )}
           {!lean && (
             <div className="player-art-actions">
               <LikeButton overlay />
@@ -114,8 +121,8 @@ export function PlayerPage() {
 
         <div className="player-main">
           <div className="player-heading">
-            <h1>{track.title}</h1>
-            <p className="player-artist">
+            <h1 key={track.id} title={track.title} className="track-enter">{track.title}</h1>
+            <p key={track.artist} className="player-artist track-enter">
               <ArtistLinks artist={track.artist} />
             </p>
             {lean ? (
@@ -466,8 +473,8 @@ function QueueMode({ track, onClose }: { track: Track; onClose(): void }) {
     <div className="page player-page queue-mode">
       <header className="queue-now" aria-label="Сейчас играет">
         <button type="button" className="queue-now-track" title="Вернуться к плееру" onClick={onClose}>
-          <Cover src={track.cover} alt="" className="player-cover" />
-          <span>
+          <PlayingCover track={track} className="player-cover" />
+          <span key={track.id} className="track-enter">
             <strong>{track.title}</strong>
             <small>{track.artist}</small>
           </span>
@@ -491,8 +498,8 @@ function LyricsMode({ track, onClose }: { track: Track; onClose(): void }) {
     <div className="page player-page lyrics-mode">
       <LyricsPanel track={track} />
       <aside className="lyrics-side" aria-label="Сейчас играет">
-        <Cover src={track.cover} alt={track.title} className="player-cover" />
-        <div className="lyrics-side-title">
+        <PlayingCover track={track} className="player-cover" />
+        <div key={track.id} className="lyrics-side-title track-enter">
           <strong>{track.title}</strong>
           <span>
             <ArtistLinks artist={track.artist} />

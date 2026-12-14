@@ -23,9 +23,9 @@ import {
   X,
   type LucideIcon
 } from 'lucide-react'
-import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { Children, createContext, isValidElement, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { contrastRatio, THEMES, type CustomTheme, type ThemeId } from '../../../shared/themes'
-import { SOURCE_META, type MotionMode, type SearchSourceId, type Settings, type SourceScope, type SpotifyStatus, type UiStyle } from '../../../shared/types'
+import { islandStyle, SOURCE_META, type MotionMode, type SearchSourceId, type Settings, type SourceScope, type SpotifyStatus, type UiStyle } from '../../../shared/types'
 import { IconButton, Slider, Toggle } from '../components/ui'
 import { SourceMark } from '../components/SourceMark'
 import { AccountSection } from '../components/Account'
@@ -215,7 +215,7 @@ function Segmented<T extends string>({
 
 function ThemeCard({ id, name, swatch }: { id: ThemeId; name: string; swatch?: [string, string, string] }) {
   const active = useSettings((s) => s.settings.theme === id)
-  const pick = (e: MouseEvent) => changeTheme(id, { x: e.clientX, y: e.clientY })
+  const pick = () => changeTheme(id)
   return (
     <button
       type="button"
@@ -249,7 +249,8 @@ const UI_STYLES: [UiStyle, string, string][] = [
   ['aura', 'Aura', 'Стекло над светом обложки, который дышит в такт музыке'],
   ['liquid', 'Liquid', 'Жидкое стекло как на айфоне: вкладки и плеер капсулами внизу'],
   ['vinyl', 'Vinyl', 'Проигрыватель: обложка крутится пластинкой, её можно крутить рукой'],
-  ['eclipse', 'Eclipse', 'Солнечное затмение, медные акценты и компактный плеер']
+  ['eclipse', 'Eclipse', 'Солнечное затмение, медные акценты и компактный плеер'],
+  ['kinetic', 'Kinetic', 'Крутите кольцо микса, листайте обложки и наклоняйте карточки']
 ]
 
 /** Схема интерфейса из простых фигур: в цветах текущей темы, чтобы было видно, как он ляжет на неё. */
@@ -293,6 +294,7 @@ function UiPreview({ id }: { id: UiStyle }) {
       </span>
     )
   }
+  if (id === 'kinetic') return <span className="ui-preview is-kinetic" aria-hidden="true" />
   if (id === 'eclipse') return <span className="ui-preview is-eclipse" aria-hidden="true" />
   if (id === 'aura') {
     return (
@@ -338,7 +340,7 @@ function UiStylePicker() {
           role="radio"
           aria-checked={value === id}
           className={`ui-style-card ${value === id ? 'is-active' : ''}`}
-          onClick={(e) => value !== id && changeUiStyle(id, { x: e.clientX, y: e.clientY })}
+          onClick={() => value !== id && changeUiStyle(id)}
         >
           <UiPreview id={id} />
           <span className="theme-name">
@@ -471,7 +473,7 @@ function AppearanceSection() {
   const s = useSettings((state) => state.settings)
   const update = useSettings((state) => state.update)
   const showThemes = useVisible('Тема оформления день ночь светлая тёмная своя')
-  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Eclipse')
+  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Eclipse Kinetic')
   const custom = s.customTheme
   return (
     <>
@@ -501,11 +503,10 @@ function AppearanceSection() {
           title="Тестовый Live-режим плеера"
           hint="Экспериментальный экран: слева обложка и живые виджеты (звук, очередь, активность, друзья), справа крупный синхронный текст"
         />
-        {/* В Aura, Liquid и Eclipse плеер островком всегда: переключать там нечего. */}
-        {s.uiStyle !== 'aura' && s.uiStyle !== 'liquid' && s.uiStyle !== 'eclipse' && (
+        {!islandStyle(s.uiStyle) && (
           <BoolRow field="miniIsland" title="Плеер островком" hint="Плеер внизу по центру, скруглённый и крупнее, как в Aura" />
         )}
-        {!MOBILE && (s.miniIsland || s.uiStyle === 'aura' || s.uiStyle === 'liquid' || s.uiStyle === 'eclipse') && (
+        {!MOBILE && (s.miniIsland || islandStyle(s.uiStyle)) && (
           <PanelScaleRow field="islandScale" title="Размер плеера" hint="Или правый щелчок по самому плееру" />
         )}
       </Group>

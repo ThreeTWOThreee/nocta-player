@@ -8,6 +8,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  Square,
   ThumbsDown,
   Volume1,
   Volume2,
@@ -28,18 +29,23 @@ export function useCurrentTrack() {
 export function PlayButton({ size = 'lg' }: { size?: 'md' | 'lg' }) {
   const playing = usePlayer((s) => s.playing)
   const loading = usePlayer((s) => s.loading)
+  const external = usePlayer((s) => !!s.widget)
   const toggle = usePlayer((s) => s.toggle)
+  const label = external ? 'Остановить плеер сервиса' : playing ? 'Пауза' : 'Играть'
   const icon = size === 'lg' ? 24 : 18
   return (
     <button
       type="button"
       className={`play-btn play-btn-${size}`}
-      aria-label={playing ? 'Пауза' : 'Играть'}
-      title={playing ? 'Пауза' : 'Играть'}
+      aria-label={label}
+      title={label}
+      aria-busy={loading}
       onClick={toggle}
     >
       {loading ? (
         <LoaderCircle size={icon} className="spin" />
+      ) : external ? (
+        <Square size={icon - 3} fill="currentColor" strokeWidth={0} />
       ) : playing ? (
         <Pause size={icon} fill="currentColor" strokeWidth={0} />
       ) : (

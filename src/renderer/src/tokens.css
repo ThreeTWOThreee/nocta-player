@@ -352,17 +352,34 @@ button:disabled {
   }
 }
 
-/* Смена темы волной: именованные слои тут только мешали бы единой маске. */
+/* Оба снимка цельные, без отдельных слоёв и недокрашенных CSS-переходов внутри. */
+:root.theme-reveal *,
+:root.theme-reveal *::before,
+:root.theme-reveal *::after {
+  view-transition-name: none !important;
+  transition: none !important;
+}
+
 .theme-reveal::view-transition-old(root),
 .theme-reveal::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
-.theme-reveal::view-transition-old(root) {
-  z-index: 1;
+.theme-reveal::view-transition-new(root) {
+  animation: theme-in var(--slow) cubic-bezier(.4, 0, .2, 1) both;
 }
 
-.theme-reveal::view-transition-new(root) {
-  z-index: 2;
+@keyframes theme-in {
+  from { opacity: 0; }
+}
+
+/* WebView без View Transitions. */
+:root.theme-blend *,
+:root.theme-blend *::before,
+:root.theme-blend *::after {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke !important;
+  transition-duration: var(--normal) !important;
+  transition-timing-function: ease-in-out !important;
+  transition-delay: 0s !important;
 }

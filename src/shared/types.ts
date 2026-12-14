@@ -396,10 +396,12 @@ export type MotionMode = 'smooth' | 'fast' | 'off' | 'system'
  * Aura: стекло над живым небом из цветов обложки, разделы капсулой сверху, плеер островом снизу.
  * Liquid: жидкое стекло как на айфоне, вкладки капсулой снизу, плеер капсулой над ними.
  * Vinyl: проигрыватель пластинок, обложка крутится пластинкой, на главной ящик с пластинками.
- * Bloom: современный Spatial/Silk стиль с шёлковым светом обложки, 3D CoverFlow на Главной и мягким стеклом без рамок.
- * Studio: Hi-Fi мастеринг-дека с верхней консолью, сплит-плеером, стерео VU-метром и строгой архитектурной сеткой.
+ * Eclipse: затмение и медный акцент. Kinetic: вращающийся селектор микса и интерактивные обложки.
  */
-export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'eclipse'
+export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'eclipse' | 'kinetic'
+
+export const islandStyle = (style: UiStyle): boolean =>
+  style === 'aura' || style === 'liquid' || style === 'eclipse' || style === 'kinetic'
 
 export interface Settings {
   theme: ThemeId
