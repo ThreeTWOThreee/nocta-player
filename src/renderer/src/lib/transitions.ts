@@ -1,6 +1,7 @@
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import { useSettings } from '../store/settings'
+import type { Route } from '../store/ui'
 
 export function canAnimate(): boolean {
   const { motion } = useSettings.getState().settings
@@ -8,12 +9,49 @@ export function canAnimate(): boolean {
   return motion !== 'off'
 }
 
-type Transition = 'page-forward' | 'page-back' | 'player-open' | 'player-close' | 'player-morph' | 'theme-reveal'
+type Transition = 'page-forward' | 'page-back' | 'player-open' | 'player-close' | 'player-morph' | 'catalog-morph' | 'theme-reveal'
 
 let clearTransition: (() => void) | undefined
 
+const sections = ['home', 'player', 'search', 'library', 'following', 'friends', 'room', 'settings', 'profile']
+
+/** Снимки общей обложки и входящей шапки не зависят от прокрутки основной страницы. */
+function kineticNavigation(from: Route, to: Route) {
+  const root = document.documentElement
+  const a = sections.indexOf(from.name)
+  const b = sections.indexOf(to.name)
+  if (a >= 0 && b >= 0) root.dataset.kWay = a < b ? 'right' : 'left'
+  const album = [from, to].find(r => r.name === 'playlist' || r.name === 'liked')
+  const id = album?.name === 'playlist' ? album.id : album?.name
+  const marked: Element[] = []
+  function mark(el: Element | null, name: string) {
+    if (!el) return
+    const box = el.getBoundingClientRect()
+    if (!box.width || box.top > innerHeight || box.bottom < 0) return
+    el.setAttribute('data-k-part', name)
+    marked.push(el)
+  }
+  function capture(route: Route) {
+    if (!id) return
+    const selector = route === album ? '.collection-head .collection-cover'
+      : `[data-playlist-id="${CSS.escape(id)}"] .card-cover`
+    mark(document.querySelector('.content ' + selector), 'album')
+  }
+  capture(from)
+  return {
+    enter() {
+      capture(to)
+      if (!id) mark(document.querySelector('.content .page > :is(.kinetic-mix,.search-bar,.library-head,.profile-hero,.settings-side,.room-head,.chat-head,.collection-head):first-of-type'), 'lead')
+    },
+    clear() {
+      delete root.dataset.kWay
+      for (const el of marked) el.removeAttribute('data-k-part')
+    }
+  }
+}
+
 /** Только текущий переход владеет классом на корне. finished предыдущего может прийти позже. */
-export function animateChange(update: () => void, mode: Transition = 'page-forward'): void {
+export function animateChange(update: () => void, mode: Transition = 'page-forward', routes?: [Route, Route]): void {
   clearTransition?.()
   const root = document.documentElement
   if (!canAnimate()) {
@@ -36,9 +74,15 @@ export function animateChange(update: () => void, mode: Transition = 'page-forwa
   }
 
   root.classList.add(mode)
-  const transition = document.startViewTransition(() => flushSync(update))
+  const scene = routes && root.dataset.ui === 'kinetic' && mode.startsWith('page-')
+    ? kineticNavigation(...routes) : undefined
+  const transition = document.startViewTransition(() => {
+    flushSync(update)
+    if (clearTransition === clear) scene?.enter()
+  })
   const clear = () => {
     if (clearTransition !== clear) return
+    scene?.clear()
     root.classList.remove(mode)
     clearTransition = undefined
   }

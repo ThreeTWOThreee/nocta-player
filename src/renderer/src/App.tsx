@@ -5,7 +5,10 @@ import { islandStyle } from '../../shared/types'
 import { Rail, RestartBar, TitleBar } from './components/Chrome'
 import { useCurrentTrack } from './components/Controls'
 import { MiniPlayer } from './components/MiniPlayer'
-import { KineticTilt } from './components/Kinetic'
+import { Wallpaper } from './components/Wallpaper'
+import { useWallpaper } from './store/wallpaper'
+import { SwellMotion } from './components/SwellMotion'
+import { KineticMotion } from './components/Kinetic'
 import { NebulaSmoke, TopSearch } from './components/Nebula'
 import { AuraSky } from './components/Aura'
 import { LiquidLight, LiquidWall } from './components/Liquid'
@@ -140,9 +143,11 @@ function useTheme() {
     } else {
       const custom = hexToRgb(customAccent)
       const white = custom.r > 240 && custom.g > 240 && custom.b > 240
-      apply(white ? (light ? INK : custom) : accentFor(custom, light))
+      if (white && uiStyle === 'kinetic') apply(hexToRgb(light ? '#006851' : '#86e7cb'))
+      else if (white && uiStyle === 'swell') apply(hexToRgb(light ? '#a93717' : '#ff865f'))
+      else apply(white ? (light ? INK : custom) : accentFor(custom, light))
     }
-  }, [accentFromCover, cover, coverColor, customAccent, theme, customTheme, systemTick])
+  }, [accentFromCover, cover, coverColor, customAccent, uiStyle, theme, customTheme, systemTick])
 }
 
 function useKeyboard() {
@@ -260,6 +265,7 @@ export function App() {
   const routeName = useUi((s) => s.route.name)
   const hasTrack = usePlayer((s) => s.queue.length > 0)
   const asleep = useUi((s) => s.asleep)
+  const wallpaper = useWallpaper(s => !!s.current && !s.unavailable)
   const uiStyle = useSettings((s) => s.settings.uiStyle)
   const testPlayerMode = useSettings((s) => s.settings.testPlayerMode)
   const stageActive = routeName === 'player' && testPlayerMode && hasTrack && !asleep
@@ -388,10 +394,11 @@ export function App() {
   const expanded = !!widget && !folded
   const showMini = hasTrack && routeName !== 'player' && !asleep
   return (
-    <div className={`app ${showMini ? 'has-mini' : ''} ${expanded ? 'service-open' : ''}`}>
-      {/* В Live-режиме свой размытый фон на уровне .app; в остальных — фон текущей темы. */}
+    <div className={`app ${showMini ? 'has-mini' : ''} ${expanded ? 'service-open' : ''}`} data-wallpaper={wallpaper || undefined}>
       {!asleep &&
-        (stageActive ? (
+        (wallpaper ? (
+          <Wallpaper />
+        ) : stageActive ? (
           <StageBackdrop />
         ) : uiStyle === 'aura' ? (
           <AuraSky />
@@ -401,14 +408,15 @@ export function App() {
           <Ambient />
         ))}
       {!stageActive && uiStyle === 'liquid' && <LiquidLight />}
-      {!asleep && uiStyle === 'kinetic' && <KineticTilt />}
+      {!asleep && uiStyle === 'swell' && <SwellMotion />}
+      {!asleep && uiStyle === 'kinetic' && <KineticMotion />}
       <TitleBar />
       <RestartBar />
       <div className="body">
         <Rail />
         {/* Обёртка есть всегда: при смене интерфейса страница не создаётся заново. В Original она не даёт рамки (display: contents). */}
         <div className="stage">
-          {nebulaDesk && !asleep && <NebulaSmoke />}
+          {nebulaDesk && !asleep && !wallpaper && <NebulaSmoke />}
           <main className="content" data-route={routeName}>{ready && !asleep && <Route />}</main>
           {nebulaDesk && routeName !== 'search' && <TopSearch />}
         </div>

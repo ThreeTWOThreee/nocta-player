@@ -18,8 +18,10 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { ScanProgress, Track } from '../../../shared/types'
 import { Cover, EmptyState, IconButton, Mosaic, Section } from '../components/ui'
+import { SwellIndex } from '../components/Swell'
 import { PlaylistCard } from '../components/PlaylistMenu'
-import { TrackList, TrackRow } from '../components/Tracks'
+import { CatalogView, KineticTabMarker } from '../components/Kinetic'
+import { TrackCard, TrackList, TrackRow } from '../components/Tracks'
 import { totalDuration, tracksLabel } from '../lib/format'
 import { useLibrary } from '../store/library'
 import { usePlayer } from '../store/player'
@@ -81,6 +83,8 @@ export function useRescan() {
 }
 
 export function LibraryPage() {
+  const kinetic = useSettings((s) => s.settings.uiStyle === 'kinetic')
+  const list = useSettings((s) => s.settings.kineticList)
   const [tab, setTabState] = useState<Tab>(lastTab)
   const playlists = useLibrary((s) => s.playlists)
   const liked = useLibrary((s) => s.liked)
@@ -92,6 +96,11 @@ export function LibraryPage() {
     lastTab = t
     setTabState(t)
   }
+  const tracksView = (tracks: Track[]) => kinetic && !list ? (
+    <div className="card-grid">
+      {tracks.map((track, index) => <TrackCard key={track.id} track={track} index={index} list={tracks} />)}
+    </div>
+  ) : <TrackList tracks={tracks} />
   const counts: Record<Tab, number> = {
     playlists: playlists.length,
     liked: liked.length,
@@ -100,9 +109,11 @@ export function LibraryPage() {
   }
 
   return (
-    <div className="page">
+    <div className={kinetic && list ? 'page catalog-list' : 'page'}>
+      {kinetic && <h1 className="catalog-title">Медиатека</h1>}
       <div className="library-head">
-        <div className="tabs" role="tablist">
+        <div className={kinetic ? 'tabs kinetic-tabs' : 'tabs'} role="tablist">
+          {kinetic && <KineticTabMarker active={tab} />}
           {TABS.map(([id, label]) => (
             <button
               key={id}
@@ -117,7 +128,8 @@ export function LibraryPage() {
             </button>
           ))}
         </div>
-        <span className="library-actions">
+        <div className="library-actions">
+          {kinetic && tab !== 'local' && <CatalogView />}
           <button type="button" className="btn" onClick={() => openPicker([])}>
             <Plus size={15} />
             Новый плейлист
@@ -126,7 +138,7 @@ export function LibraryPage() {
             <Upload size={15} />
             Импорт
           </button>
-        </span>
+        </div>
       </div>
 
       {tab === 'playlists' &&
@@ -142,19 +154,19 @@ export function LibraryPage() {
             icon={<ListMusic size={26} />}
             title="Плейлистов пока нет"
             text="Создайте свой или вставьте ссылку на плейлист Spotify, SoundCloud, Deezer и других сервисов"
-            action={
+            action={!kinetic && (
               <button type="button" className="btn btn-primary" onClick={() => setImportOpen(true)}>
                 <Upload size={15} />
                 Импортировать
               </button>
-            }
+            )}
           />
         ))}
 
 
       {tab === 'liked' &&
         (liked.length ? (
-          <TrackList tracks={liked} />
+          tracksView(liked)
         ) : (
           <EmptyState icon={<Heart size={26} />} title="Тут будут любимые треки" text="Нажмите на сердце у любого трека" />
         ))}
@@ -164,7 +176,7 @@ export function LibraryPage() {
 
       {tab === 'history' &&
         (history.length ? (
-          <TrackList tracks={history} />
+          tracksView(history)
         ) : (
           <EmptyState icon={<History size={26} />} title="История пуста" text="Здесь появятся прослушанные треки" />
         ))}
@@ -256,7 +268,7 @@ export function LikedCard() {
   const liked = useLibrary((s) => s.liked)
   const navigate = useUi((s) => s.navigate)
   return (
-    <button type="button" className="playlist-card" onClick={() => navigate({ name: 'liked' })}>
+    <button type="button" className="playlist-card" data-playlist-id="liked" onClick={() => navigate({ name: 'liked' })}>
       <span className="card-cover liked-cover">
         <Heart size={44} fill="currentColor" strokeWidth={0} aria-hidden="true" />
       </span>
@@ -267,6 +279,7 @@ export function LikedCard() {
 }
 
 export function LikedPage() {
+  const swell = useSettings(s => s.settings.uiStyle === 'swell')
   const liked = useLibrary((s) => s.liked)
   return (
     <div className="page">
@@ -279,6 +292,7 @@ export function LikedPage() {
         title="Любимые треки"
         tracks={liked}
       />
+      {swell && <SwellIndex tracks={liked} />}
       {liked.length ? (
         <TrackList tracks={liked} />
       ) : (
@@ -338,6 +352,7 @@ export function CollectionHead({
 }
 
 export function PlaylistPage({ id }: { id: string }) {
+  const swell = useSettings(s => s.settings.uiStyle === 'swell')
   const playlist = useLibrary((s) => s.playlists.find((p) => p.id === id))
   const renamePlaylist = useLibrary((s) => s.renamePlaylist)
   const deletePlaylist = useLibrary((s) => s.deletePlaylist)
@@ -467,6 +482,7 @@ export function PlaylistPage({ id }: { id: string }) {
         </div>
       </header>
 
+      {swell && <SwellIndex key={id} tracks={tracks} />}
       {tracks.length ? (
         <div className="track-list">
           {tracks.map((t: Track, i) => (

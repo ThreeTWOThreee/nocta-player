@@ -396,12 +396,12 @@ export type MotionMode = 'smooth' | 'fast' | 'off' | 'system'
  * Aura: стекло над живым небом из цветов обложки, разделы капсулой сверху, плеер островом снизу.
  * Liquid: жидкое стекло как на айфоне, вкладки капсулой снизу, плеер капсулой над ними.
  * Vinyl: проигрыватель пластинок, обложка крутится пластинкой, на главной ящик с пластинками.
- * Eclipse: затмение и медный акцент. Kinetic: вращающийся селектор микса и интерактивные обложки.
+ * Eclipse: затмение и медный акцент. Kinetic: лента обложек, каталог и очередь сбоку.
  */
-export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'eclipse' | 'kinetic'
+export type UiStyle = 'original' | 'nebula' | 'aura' | 'liquid' | 'vinyl' | 'eclipse' | 'kinetic' | 'swell'
 
 export const islandStyle = (style: UiStyle): boolean =>
-  style === 'aura' || style === 'liquid' || style === 'eclipse' || style === 'kinetic'
+  style === 'aura' || style === 'liquid' || style === 'eclipse'
 
 export interface Settings {
   theme: ThemeId
@@ -410,10 +410,13 @@ export interface Settings {
   accentFromCover: boolean
   accent: string
   ambient: boolean
+  wallpaperOpacity: number
   visualizer: boolean
   /** Минимальный: обложка, название, полоса времени и три кнопки, остальное по «Ещё». */
   playerLayout: 'full' | 'minimal'
   uiStyle: UiStyle
+  kineticList: boolean
+  kineticSplit: boolean
   /** Плеер внизу островком по центру, как в Aura, в любом интерфейсе. В Aura и Liquid он такой всегда. */
   miniIsland: boolean
   /** Размер плеера-островка, %: правый щелчок по нему или Настройки → Оформление. Только компьютер. */
@@ -519,9 +522,12 @@ export const DEFAULT_SETTINGS: Settings = {
   accentFromCover: true,
   accent: '#ffffff',
   ambient: true,
+  wallpaperOpacity: 32,
   visualizer: true,
   playerLayout: 'full',
   uiStyle: 'original',
+  kineticList: true,
+  kineticSplit: true,
   miniIsland: false,
   islandScale: 100,
   auraDockScale: 100,

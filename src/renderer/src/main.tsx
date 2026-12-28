@@ -15,6 +15,7 @@ import './eclipse.css'
 import './stage-player.css'
 import './extras.css'
 import './kinetic.css'
+import './swell.css'
 
 initSmoothScroll()
 

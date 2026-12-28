@@ -50,6 +50,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
     <button
       type="button"
       className="playlist-card"
+      data-playlist-id={playlist.id}
       onClick={() => {
         if (held.current) {
           held.current = false

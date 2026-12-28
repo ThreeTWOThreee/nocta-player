@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import type { FollowedArtist, Release } from '../../../shared/types'
 import { CardSkeleton, Cover, EmptyState } from '../components/ui'
 import { SourceMark } from '../components/SourceMark'
+import { KineticTabMarker } from '../components/Kinetic'
+import { useSettings } from '../store/settings'
 import { useLibrary } from '../store/library'
 import { usePlayer } from '../store/player'
 import { useUi } from '../store/ui'
@@ -124,6 +126,7 @@ function ReleasesTab() {
 }
 
 export function FollowingPage() {
+  const kinetic = useSettings(s => s.settings.uiStyle === 'kinetic')
   const followed = useLibrary((s) => s.followed)
   const navigate = useUi((s) => s.navigate)
   const [tab, setTabState] = useState<Tab>(lastTab)
@@ -152,7 +155,8 @@ export function FollowingPage() {
   return (
     <div className="page">
       <div className="library-head">
-        <div className="tabs" role="tablist">
+        <div className={kinetic ? 'tabs kinetic-tabs' : 'tabs'} role="tablist">
+          {kinetic && <KineticTabMarker active={tab} />}
           <button type="button" role="tab" aria-selected={tab === 'artists'} className={tab === 'artists' ? 'is-active' : ''} onClick={() => setTab('artists')}>
             Исполнители
             <small>{followed.length}</small>

@@ -208,6 +208,10 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 
+:root[data-ui='nebula']:not([data-mobile]):not([data-stage='on']) .app[data-wallpaper] .stage {
+  background: var(--hover);
+}
+
 :root[data-ui='nebula']:not([data-mobile]) .stage > .content {
   position: relative;
   z-index: 1;

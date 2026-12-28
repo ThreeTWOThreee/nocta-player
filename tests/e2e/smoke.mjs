@@ -1007,7 +1007,35 @@ async function main() {
     return 'день ↔ ночь'
   })
 
-  await check('Kinetic сохраняется, кольцо листает микс без смены воспроизведения', async () => {
+  await check('Swell сохраняется, выбор по волне и серия шагов не меняют воспроизведение', async () => {
+    await page.getByRole('radio', { name: /^Swell/ }).click()
+    await page.waitForSelector('html[data-ui="swell"]:not(.theme-reveal)')
+    try {
+      if ((await page.evaluate(() => window.nocta.getSettings())).uiStyle !== 'swell') throw new Error('Swell не сохранился')
+      await nav('Главная')
+      const range = page.getByRole('slider', { name: 'Трек в миксе' })
+      await range.waitFor()
+      const before = await page.locator('.mini-title').allTextContents()
+      const count = Number(await range.getAttribute('max'))
+      if (count > 1) {
+        await range.press('End')
+        if (Number(await range.inputValue()) !== count) throw new Error('End не выбрал последний трек')
+        await page.getByRole('button', { name: 'Дальше в миксе' }).evaluate(button => {
+          for (let i = 0; i < 4; i++) button.click()
+        })
+        if (Number(await range.inputValue()) !== 1 + (3 % count)) throw new Error('Потеряны быстрые нажатия')
+      }
+      if (String(before) !== String(await page.locator('.mini-title').allTextContents())) throw new Error('Выбор сменил трек')
+      await shot('09-swell')
+    } finally {
+      await nav('Настройки')
+      await page.locator('.settings-nav button').filter({ hasText: 'Оформление' }).click()
+      await page.getByRole('radio', { name: /^Original/ }).click()
+      await page.waitForSelector('html[data-ui="original"]:not(.theme-reveal)')
+    }
+  })
+
+  await check('Kinetic сохраняется, перелистывание обложек микса работает без смены воспроизведения', async () => {
     await page.getByRole('radio', { name: /^Kinetic/ }).click()
     await page.waitForSelector('html[data-ui="kinetic"]:not(.theme-reveal)')
     try {
@@ -1022,8 +1050,33 @@ async function main() {
       await ring.press('ArrowRight')
       if (Number(initial.split('/')[1]) > 1 && initial === await index.innerText()) throw new Error('выбор не изменился')
       await ring.press('ArrowLeft')
+      if (Number(initial.split('/')[1]) > 1) {
+        await ring.dragTo(ring, { sourcePosition: { x: 150, y: 60 }, targetPosition: { x: 60, y: 60 } })
+        if (initial === await index.innerText()) throw new Error('свайп не сменил обложку')
+        await ring.press('ArrowLeft')
+        if (initial !== await index.innerText()) throw new Error('свайп перескочил через трек')
+      }
       if (String(before) !== String(await nowPlaying())) throw new Error('выбор сам запустил трек')
       await shot('09-kinetic')
+      await nav('Поиск')
+      const view = page.locator('.catalog-view')
+      await view.getByRole('button', { name: 'Обложки' }).click()
+      await page.waitForSelector('.catalog-view [aria-label="Обложки"][aria-pressed="true"]')
+      await nav('Медиатека')
+      await page.getByRole('tab', { name: /^Плейлисты/ }).click()
+      if (await view.getByRole('button', { name: 'Обложки' }).getAttribute('aria-pressed') !== 'true') {
+        throw new Error('вид каталога не перенёсся из поиска')
+      }
+      await view.getByRole('button', { name: 'Список' }).click()
+      await page.waitForSelector('.page.catalog-list')
+      await nav('Настройки')
+      const categories = page.locator('.settings-nav')
+      await categories.getByRole('button', { name: 'Звук', exact: true }).click()
+      await page.waitForFunction(() => {
+        const selected = document.querySelector('.settings-nav .is-active')?.getBoundingClientRect()
+        const marker = document.querySelector('.settings-nav .kinetic-tab-marker')?.getBoundingClientRect()
+        return selected && marker && Math.abs(selected.top - marker.top) < 1 && Math.abs(selected.height - marker.height) < 1
+      })
     } finally {
       await nav('Настройки')
       await page.locator('.settings-nav button').filter({ hasText: 'Оформление' }).click()

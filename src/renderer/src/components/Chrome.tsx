@@ -21,6 +21,7 @@ import {
   Users,
   X
 } from 'lucide-react'
+import { PlayerGrip } from './KineticPlayer'
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import type { SearchSourceId } from '../../../shared/types'
@@ -94,6 +95,7 @@ export function TitleBar() {
   const dark = !useLightKind()
   const [maximized, setMaximized] = useState(false)
   const version = useAppVersion()
+  const kinetic = useSettings(s => s.settings.uiStyle === 'kinetic' && !s.settings.testPlayerMode)
   const canGoBack = useUi((s) => s.history.length > 0)
   const back = useUi((s) => s.back)
 
@@ -112,6 +114,7 @@ export function TitleBar() {
         {version && <small>v{version}</small>}
       </div>
       <div className="titlebar-title">{TITLES[name]}</div>
+      {MOBILE && kinetic && canGoBack && name === 'player' && <PlayerGrip />}
       <div className="titlebar-actions">
         {privateMode && (
           <button
@@ -451,12 +454,31 @@ function LiquidRail() {
   )
 }
 
+function KineticRail() {
+  const route = useUi((s) => s.route.name)
+  const { nav, light } = useSlidingLight(route)
+  return (
+    <nav ref={nav} className="rail kinetic-nav" aria-label="Разделы">
+      <span className="kinetic-marker" ref={light} aria-hidden="true" />
+      {MAIN.map((item) => <RailButton key={item.label} item={item} labeled />)}
+      {MOBILE ? <MoreButton labeled /> : (
+        <>
+          <span className="kinetic-spacer" />
+          {MORE.map((item) => <RailButton key={item.label} item={item} labeled={false} />)}
+          <ProfileButton />
+        </>
+      )}
+    </nav>
+  )
+}
+
 export function Rail() {
   const ready = useSettings((s) => s.ready)
   const uiStyle = useSettings((s) => s.settings.uiStyle)
   // До чтения настроек неизвестно, какой интерфейс рисовать: пустая панель вместо мелькания чужого вида.
   // Страница в это время тоже ещё пустая, она ждёт тех же настроек.
   if (!ready) return <nav className="rail" aria-label="Разделы" />
+  if (uiStyle === 'kinetic') return <KineticRail />
   if (uiStyle === 'nebula' && !MOBILE) return <NebulaRail />
   if (uiStyle === 'aura' && !MOBILE) return <AuraRail />
   if (uiStyle === 'liquid' && !MOBILE) return <LiquidRail />

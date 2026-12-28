@@ -37,12 +37,14 @@ export const TrackRow = memo(function TrackRow({
   index,
   list,
   playlistId,
+  fromSearch = false,
   dragHandlers
 }: {
   track: Track
   index: number
   list: Track[]
   playlistId?: string
+  fromSearch?: boolean
   dragHandlers?: {
     draggable: boolean
     onDragStart(): void
@@ -55,7 +57,7 @@ export const TrackRow = memo(function TrackRow({
   const toggleLike = useLibrary((s) => s.toggleLike)
   const playTracks = usePlayer((s) => s.playTracks)
   const toggle = usePlayer((s) => s.toggle)
-  const start = () => (current ? toggle() : playTracks(list, index))
+  const start = () => (current && !fromSearch ? toggle() : playTracks(list, index, fromSearch))
 
   return (
     <div
@@ -65,7 +67,10 @@ export const TrackRow = memo(function TrackRow({
       aria-label={`${track.artist ? `${track.artist} — ` : ''}${track.title}`}
       onClick={start}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') start()
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault()
+          start()
+        }
       }}
       onContextMenu={(e) => openMenu(e, track, playlistId)}
       {...dragHandlers}
@@ -76,7 +81,7 @@ export const TrackRow = memo(function TrackRow({
       </span>
       <Cover src={track.cover} className="track-cover" />
       <div className="track-text">
-        <strong>{track.title}</strong>
+        <strong title={track.title}>{track.title}</strong>
         <span>
           <ArtistLinks artist={track.artist} />
           <Plays track={track} className="track-plays" />
@@ -109,11 +114,11 @@ export const TrackRow = memo(function TrackRow({
   )
 })
 
-export function TrackList({ tracks, playlistId }: { tracks: Track[]; playlistId?: string }) {
+export function TrackList({ tracks, playlistId, fromSearch }: { tracks: Track[]; playlistId?: string; fromSearch?: boolean }) {
   return (
     <div className="track-list">
       {tracks.map((t, i) => (
-        <TrackRow key={t.id} track={t} index={i} list={tracks} playlistId={playlistId} />
+        <TrackRow key={t.id} track={t} index={i} list={tracks} playlistId={playlistId} fromSearch={fromSearch} />
       ))}
     </div>
   )

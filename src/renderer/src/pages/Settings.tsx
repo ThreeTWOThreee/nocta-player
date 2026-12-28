@@ -27,6 +27,9 @@ import { Children, createContext, isValidElement, useContext, useEffect, useLayo
 import { contrastRatio, THEMES, type CustomTheme, type ThemeId } from '../../../shared/themes'
 import { islandStyle, SOURCE_META, type MotionMode, type SearchSourceId, type Settings, type SourceScope, type SpotifyStatus, type UiStyle } from '../../../shared/types'
 import { IconButton, Slider, Toggle } from '../components/ui'
+import { SwellPreview } from '../components/SwellWave'
+import { WallpaperPicker } from '../components/Wallpaper'
+import { KineticTabMarker } from '../components/Kinetic'
 import { SourceMark } from '../components/SourceMark'
 import { AccountSection } from '../components/Account'
 import { removeLegacyAccess } from '../lib/legacyAccess'
@@ -250,7 +253,8 @@ const UI_STYLES: [UiStyle, string, string][] = [
   ['liquid', 'Liquid', 'Жидкое стекло как на айфоне: вкладки и плеер капсулами внизу'],
   ['vinyl', 'Vinyl', 'Проигрыватель: обложка крутится пластинкой, её можно крутить рукой'],
   ['eclipse', 'Eclipse', 'Солнечное затмение, медные акценты и компактный плеер'],
-  ['kinetic', 'Kinetic', 'Крутите кольцо микса, листайте обложки и наклоняйте карточки']
+  ['swell', 'Swell', 'Волна выбора треков, рельефная шкала времени и тёплая палитра'],
+  ['kinetic', 'Kinetic', 'Лента обложек с жестами, смена вида каталога и очередь сбоку']
 ]
 
 /** Схема интерфейса из простых фигур: в цветах текущей темы, чтобы было видно, как он ляжет на неё. */
@@ -294,6 +298,7 @@ function UiPreview({ id }: { id: UiStyle }) {
       </span>
     )
   }
+  if (id === 'swell') return <SwellPreview />
   if (id === 'kinetic') return <span className="ui-preview is-kinetic" aria-hidden="true" />
   if (id === 'eclipse') return <span className="ui-preview is-eclipse" aria-hidden="true" />
   if (id === 'aura') {
@@ -473,10 +478,12 @@ function AppearanceSection() {
   const s = useSettings((state) => state.settings)
   const update = useSettings((state) => state.update)
   const showThemes = useVisible('Тема оформления день ночь светлая тёмная своя')
-  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Eclipse Kinetic')
+  const showUi = useVisible('Интерфейс вид Original Nebula Aura Liquid Vinyl Eclipse Kinetic Swell')
+  const showWallpaper = useVisible('Свой фон плеера фото видео картинка обои файл ссылка видимость фона')
   const custom = s.customTheme
   return (
     <>
+      {showWallpaper && <Group title="Свой фон"><WallpaperPicker /></Group>}
       {showUi && (
         <Group title="Интерфейс" note="Меняет весь вид программы. Медиатека, настройки и цветовая тема остаются прежними">
           <UiStylePicker />
@@ -510,6 +517,12 @@ function AppearanceSection() {
           <PanelScaleRow field="islandScale" title="Размер плеера" hint="Или правый щелчок по самому плееру" />
         )}
       </Group>
+      {s.uiStyle === 'kinetic' && (
+        <Group title="Kinetic">
+          <BoolRow field="kineticList" title="Показывать списком" hint="В поиске и медиатеке. Можно переключить прямо на странице" />
+          {!MOBILE && <BoolRow field="kineticSplit" title="Очередь рядом с плеером" hint="В полном виде на широком экране очередь прокручивается отдельно" />}
+        </Group>
+      )}
       {s.uiStyle === 'aura' && (
         <Group title="Aura">
           {!MOBILE && <PanelScaleRow field="auraDockScale" title="Размер панели разделов" hint="Или правый щелчок по самой панели" />}
@@ -1333,6 +1346,7 @@ export function openSettings(category: string): void {
 }
 
 export function SettingsPage() {
+  const kinetic = useSettings(s => s.settings.uiStyle === 'kinetic')
   const [active, setActiveState] = useState(lastCategory)
   const [query, setQuery] = useState('')
   const searching = query.trim().length > 0
@@ -1364,6 +1378,7 @@ export function SettingsPage() {
           )}
         </label>
         <nav className="settings-nav" aria-label="Разделы настроек">
+          {kinetic && !searching && <KineticTabMarker active={active} />}
           {categories.map(({ id, label, icon: Icon }) => (
             <button
               key={id}

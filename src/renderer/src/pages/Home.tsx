@@ -6,11 +6,12 @@ import type { HomeFeed, MixCache, Track } from '../../../shared/types'
 import { useSettings } from '../store/settings'
 import { CardSkeleton, Cover, EmptyState, Mosaic, Section } from '../components/ui'
 import { PlaylistCard } from '../components/PlaylistMenu'
-import { CardGrid, TrackCard, TrackList } from '../components/Tracks'
+import { CardGrid, TrackCard, TrackList, TrackRow } from '../components/Tracks'
 import { SmokeFigure } from '../components/Nebula'
 import { CoverOrbit } from '../components/Aura'
 import { VinylCrate } from '../components/Vinyl'
-import { KineticMix } from '../components/Kinetic'
+import { SwellMix } from '../components/Swell'
+import { KineticMix, KineticTabMarker } from '../components/Kinetic'
 import { tracksLabel } from '../lib/format'
 import { useKeepFilter } from '../lib/dislikes'
 import { buildMix, mixIsStale } from '../lib/mix'
@@ -306,12 +307,24 @@ function FlowHero() {
   )
 }
 
-/** Nebula и Aura: под шапкой видно, что сейчас в миксе. */
+/** Первые треки микса на главной в Nebula, Aura и Kinetic. */
 function MixPreview() {
+  const kinetic = useSettings((s) => s.settings.uiStyle === 'kinetic')
   const all = useLibrary((s) => s.mix?.tracks ?? EMPTY)
   const keep = useKeepFilter()
   const tracks = useMemo(() => all.filter(keep), [all, keep])
   if (!tracks.length) return null
+  if (kinetic) {
+    return (
+      <Section title="В подборке">
+        <div className="kinetic-list">
+          {tracks.slice(0, MIX_PREVIEW).map((track, index) => (
+            <TrackRow key={track.id} track={track} index={index} list={tracks} />
+          ))}
+        </div>
+      </Section>
+    )
+  }
   return (
     <Section title="Сейчас в миксе" icon={<Sparkles size={18} />}>
       <CardGrid>
@@ -389,6 +402,12 @@ function FrequentTab() {
   )
 }
 
+function SwellHero() {
+  const { tracks, busy, refresh, basis } = useMix()
+  const { save } = useMixControls(tracks)
+  return <SwellMix tracks={tracks} busy={busy} refresh={() => refresh(true)} save={save} basis={basis} />
+}
+
 function KineticHero() {
   const { tracks, busy, refresh } = useMix()
   const { save } = useMixControls(tracks)
@@ -446,8 +465,10 @@ export function HomePage() {
       {uiStyle === 'liquid' && <LiquidHero />}
       {uiStyle === 'vinyl' && <VinylHero />}
       {uiStyle === 'eclipse' && <EclipseHero />}
+      {uiStyle === 'swell' && <SwellHero />}
       {uiStyle === 'kinetic' && <KineticHero />}
-      <div className="tabs home-tabs" role="tablist">
+      <div className={uiStyle === 'kinetic' ? 'tabs home-tabs kinetic-tabs' : 'tabs home-tabs'} role="tablist">
+        {uiStyle === 'kinetic' && <KineticTabMarker active={tab} />}
         {HOME_TABS.map(([id, label]) => (
           <button
             key={id}

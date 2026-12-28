@@ -7,6 +7,7 @@ import {
   ListMusic,
   ListPlus,
   MessageCircle,
+  Minimize2,
   MoreHorizontal,
   Play,
   Radio,
@@ -26,6 +27,7 @@ import { CommentsPanel } from '../components/Comments'
 import { RoomBar } from '../components/RoomBar'
 import { StagePlayer } from '../components/StagePlayer'
 import { PlayingCover, useTrackSwipe } from '../components/NowPlaying'
+import { useQueueMotion } from '../components/KineticPlayer'
 import { VinylDeck } from '../components/Vinyl'
 import { useCurrentTrack, DislikeButton, LikeButton, PlayButton, ProgressBar, Transport, Visualizer, VolumeControl } from '../components/Controls'
 import { Cover, EmptyState, IconButton, PreviewChip } from '../components/ui'
@@ -53,6 +55,9 @@ export function PlayerPage() {
   const speed = useSettings((s) => s.settings.speed)
   // «Больше кнопок» и «Меньше кнопок» меняют саму настройку: вид плеера помнится между страницами и запусками.
   const lean = useSettings((s) => s.settings.playerLayout === 'minimal')
+  const swell = useSettings((s) => s.settings.uiStyle === 'swell')
+  const kinetic = useSettings((s) => s.settings.uiStyle === 'kinetic')
+  const split = useSettings((s) => s.settings.kineticSplit) && kinetic && !lean && !MOBILE
   const vinyl = useSettings((s) => s.settings.uiStyle === 'vinyl')
   const coverAction = usePlayer((s) => s.widget ? 'Остановить плеер сервиса' : s.playing ? 'Поставить на паузу' : 'Начать воспроизведение')
   const swipe = useTrackSwipe(() => usePlayer.getState().toggle())
@@ -101,7 +106,7 @@ export function PlayerPage() {
   )
 
   return (
-    <div className="page player-page">
+    <div className={split ? 'page player-page kinetic-split' : 'page player-page'}>
       <div className="player-top">
         <div className="player-art">
           {vinyl ? <VinylDeck track={track} /> : (
@@ -150,7 +155,7 @@ export function PlayerPage() {
             <RoomBar />
           </div>
 
-          <ProgressBar />
+          <ProgressBar kinetic={kinetic} swell={swell} />
 
           {/* В полном виде на телефоне нет визуализатора (он каждый кадр читает звук) и громкости: её меняют кнопки телефона. */}
           {lean ? (
@@ -180,7 +185,7 @@ export function PlayerPage() {
           ) : (
             <>
               <div className="transport-card">
-                {!MOBILE && <Visualizer />}
+                {!MOBILE && !kinetic && <Visualizer />}
                 {!MOBILE && <span className="transport-side" />}
                 <Transport />
                 {!MOBILE && <span className="transport-side transport-end">{textButtons}</span>}
@@ -195,13 +200,22 @@ export function PlayerPage() {
                 <IconButton label="Звук и эквалайзер" active={eqOpen} onClick={() => setEqOpen(!eqOpen)}>
                   <SlidersHorizontal size={18} />
                 </IconButton>
-                <button type="button" className="btn stage-toggle-btn" onClick={toggleTestMode}>
-                  <Sparkles size={15} />
-                  Live-режим
-                </button>
-                <button type="button" className="btn" onClick={() => setLayout('minimal')}>
-                  Меньше кнопок
-                </button>
+                {split || (kinetic && MOBILE) || swell ? (
+                  <>
+                    <IconButton label="Live-режим" onClick={toggleTestMode}><Sparkles size={18} /></IconButton>
+                    <IconButton label="Меньше кнопок" onClick={() => setLayout('minimal')}><Minimize2 size={18} /></IconButton>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" className="btn stage-toggle-btn" onClick={toggleTestMode}>
+                      <Sparkles size={15} />
+                      Live-режим
+                    </button>
+                    <button type="button" className="btn" onClick={() => setLayout('minimal')}>
+                      Меньше кнопок
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -376,6 +390,7 @@ function QueuePanel({ track }: { track: Track }) {
     }
   }
 
+  const queueList = useQueueMotion(queue, index)
   const upcoming = queue.slice(index + 1)
   return (
     <section className="panel" aria-label="Очередь">
@@ -405,7 +420,7 @@ function QueuePanel({ track }: { track: Track }) {
           </span>
         </div>
       ) : (
-        <div className="queue-list">
+        <div className="queue-list" ref={queueList}>
           {upcoming.map((t, i) => {
             const realIndex = index + 1 + i
             return (

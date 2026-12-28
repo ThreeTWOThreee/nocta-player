@@ -15,8 +15,8 @@ import {
   VolumeX
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { SwellSeek } from './Swell'
 import { formatTime } from '../lib/format'
-import { canAnimate } from '../lib/transitions'
 import { useLibrary } from '../store/library'
 import { engine, usePlayer, useTime } from '../store/player'
 import { useSettings } from '../store/settings'
@@ -94,7 +94,7 @@ export function Transport() {
   )
 }
 
-export function ProgressBar({ compact }: { compact?: boolean }) {
+export function ProgressBar({ compact, kinetic = false, swell }: { compact?: boolean; kinetic?: boolean; swell?: boolean }) {
   const trackId = usePlayer((s) => s.queue[s.index]?.id)
   const position = useTime((s) => s.position)
   const duration = useTime((s) => s.duration)
@@ -130,7 +130,19 @@ export function ProgressBar({ compact }: { compact?: boolean }) {
   if (compact) return slider
   return (
     <div className="progress">
-      {slider}
+      {swell ? (
+        <SwellSeek value={shown} duration={duration} dragging={drag !== null}>{slider}</SwellSeek>
+      ) : kinetic ? (
+        <div className="k-seek">
+          <Visualizer />
+          {slider}
+          {drag !== null && duration > 0 && (
+            <span className="k-seek-time" aria-hidden="true" style={{ left: `clamp(32px, ${drag / duration * 100}%, 100% - 32px)` }}>
+              {formatTime(shown)}
+            </span>
+          )}
+        </div>
+      ) : slider}
       <div className="progress-times">
         <span>{formatTime(shown)}</span>
         <span>{formatTime(duration)}</span>
@@ -204,20 +216,24 @@ export function Visualizer() {
   const theme = useSettings((s) => s.settings.theme)
   const accent = useSettings((s) => s.settings.accent)
   const uiStyle = useSettings((s) => s.settings.uiStyle)
-  const enabled = visualizer && canAnimate()
+  const external = usePlayer((s) => !!s.widget)
+  const enabled = visualizer && motion !== 'off' && !external
 
   useEffect(() => {
     const el = canvas.current
     if (!el || !enabled || !playing) return
     const ctx = el.getContext('2d')!
     const bins = new Uint8Array(engine.analyser.frequencyBinCount)
+    const seek = uiStyle === 'kinetic' ? el.parentElement?.querySelector('input') : null
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let color = getComputedStyle(el).color
     let frame = 0
     let raf = 0
     let last = 0
 
     const draw = (now: number) => {
-      if (document.hidden) {
+      if (document.hidden || (motion === 'system' && reduced.matches)) {
+        ctx.clearRect(0, 0, el.width, el.height)
         raf = 0
         return
       }
@@ -237,6 +253,25 @@ export function Visualizer() {
       engine.analyser.getByteFrequencyData(bins)
       ctx.clearRect(0, 0, w, h)
       ctx.fillStyle = color
+      // Живой спектр в полосе перемотки. Значение ползунка учитывает перетаскивание.
+      if (seek) {
+        const count = Math.min(110, Math.floor(w / (6 * dpr)))
+        const played = seek.valueAsNumber / Number(seek.max)
+        ctx.lineWidth = 3 * dpr
+        ctx.lineCap = 'round'
+        ctx.strokeStyle = color
+        for (let i = 0; i < count; i++) {
+          const x = (i + .5) / count
+          const bin = Math.floor(x ** 1.65 * bins.length * .72)
+          const size = (bins[bin] / 255) ** 1.6 * h * .44
+          ctx.globalAlpha = x <= played ? 1 : .38
+          ctx.beginPath()
+          ctx.moveTo(x * w, h / 2 - size)
+          ctx.lineTo(x * w, h / 2 + size)
+          ctx.stroke()
+        }
+        return
+      }
       const gap = 3 * dpr
       const center = w / 2
       const bar = center / BARS_PER_SIDE - gap
@@ -253,9 +288,11 @@ export function Visualizer() {
       if (!document.hidden && !raf) raf = requestAnimationFrame(draw)
     }
     document.addEventListener('visibilitychange', start)
+    reduced.addEventListener('change', start)
     start()
     return () => {
       document.removeEventListener('visibilitychange', start)
+      reduced.removeEventListener('change', start)
       cancelAnimationFrame(raf)
       ctx.clearRect(0, 0, el.width, el.height)
     }

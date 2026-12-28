@@ -127,7 +127,7 @@ export const useUi = create<UiState>((set, get) => ({
       scrolls.splice(0, Math.max(0, scrolls.length - HISTORY_MAX))
       set({ route, history: [...get().history.slice(-(HISTORY_MAX - 1)), previous], menu: null })
       scrollContent(0)
-    }, route.name === 'player' ? 'player-open' : current.name === 'player' ? 'player-close' : 'page-forward')
+    }, route.name === 'player' ? 'player-open' : current.name === 'player' ? 'player-close' : 'page-forward', [current, route])
   },
   back() {
     const { history, route } = get()
@@ -138,7 +138,7 @@ export const useUi = create<UiState>((set, get) => ({
       if (!previous) return
       set({ route: previous, history: stack })
       scrollContent(scrolls.pop() ?? 0)
-    }, route.name === 'player' ? 'player-close' : history.at(-1)?.name === 'player' ? 'player-open' : 'page-back')
+    }, route.name === 'player' ? 'player-close' : history.at(-1)?.name === 'player' ? 'player-open' : 'page-back', [route, history[history.length - 1]])
   },
   toast(text, kind = 'info') {
     // Одна ошибка из нескольких запросов подряд: одно уведомление, а не стопка одинаковых поверх страницы.

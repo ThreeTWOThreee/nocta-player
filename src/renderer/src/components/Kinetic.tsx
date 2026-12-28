@@ -1,14 +1,21 @@
-import { ArrowLeft, ArrowRight, AudioLines, ListPlus, LoaderCircle, MoveHorizontal, Pause, Play, RefreshCw, Square } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { waapi } from 'animejs/waapi'
+import { animate } from 'motion/mini'
+import { ArrowLeft, ArrowRight, LayoutGrid, List, ListPlus, LoaderCircle, Pause, Play, RefreshCw, Square } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Track } from '../../../shared/types'
-import { canAnimate } from '../lib/transitions'
-import { usePlayer } from '../store/player'
+import { MOBILE } from '../lib/platform'
 import { useSettings } from '../store/settings'
-import { IconButton } from './ui'
+import { animateChange, canAnimate } from '../lib/transitions'
+import { usePlayer } from '../store/player'
+import { Cover, IconButton } from './ui'
 
-/** Один обработчик на весь список. Координаты обновляем только на карточке под указателем. */
-export function KineticTilt() {
+/** Направление смены трека и наклон карточки под указателем без перерисовки списков. */
+export function KineticMotion() {
   useEffect(() => {
+    const unsubscribe = usePlayer.subscribe((state, before) => {
+      if (state.queue[state.index]?.id === before.queue[before.index]?.id) return
+      document.documentElement.dataset.kineticDirection = state.index < before.index ? 'back' : 'forward'
+    })
     let card: HTMLElement | null = null
     let frame = 0
     function clear() {
@@ -19,7 +26,7 @@ export function KineticTilt() {
     }
     function move(e: globalThis.PointerEvent) {
       if (e.pointerType !== 'mouse' || !(e.target instanceof Element)) return
-      const next = e.target.closest<HTMLElement>('.card-button, .ui-style-card, .radio-shelf button, .cover-swipe')
+      const next = e.target.closest<HTMLElement>('.card-button, .playlist-card, .ui-style-card, .radio-shelf button, .cover-swipe')
       if (card !== next) clear()
       if (!next || e.buttons || !canAnimate()) return
       card = next
@@ -35,6 +42,8 @@ export function KineticTilt() {
     document.addEventListener('pointerleave', clear)
     document.addEventListener('scroll', clear, true)
     return () => {
+      unsubscribe()
+      delete document.documentElement.dataset.kineticDirection
       clear()
       document.removeEventListener('pointermove', move)
       document.removeEventListener('pointerdown', clear)
@@ -45,166 +54,157 @@ export function KineticTilt() {
   return null
 }
 
-/** Сечения изогнутой трубки. Наклон каждого диска следует касательной, дальние рисуются первыми. */
-function drawRing(ctx: CanvasRenderingContext2D, phase: number) {
-  const { width, height } = ctx.canvas
-  ctx.clearRect(0, 0, width, height)
-  ctx.save()
-  ctx.translate(width / 2, height / 2)
-  ctx.rotate(-.28)
-  const scale = width / 3.34
-  ctx.scale(scale, scale)
-  const count = Math.min(100, Math.max(44, Math.round(width / 7)))
-  const ribs = Array.from({ length: count }, (_, i) => {
-    const a = i * 2 * Math.PI / count
-    const wave = 2 * a + phase
-    const x = Math.cos(a)
-    const y = Math.sin(a) * .68
-    const z = .46 * Math.sin(wave) - .35 * Math.sin(a)
-    const dx = -Math.sin(a)
-    const dy = .68 * Math.cos(a)
-    const dz = .92 * Math.cos(wave) - .35 * Math.cos(a)
-    const tilt = Math.abs(dz) / Math.hypot(dx, dy, dz)
-    const radius = .4 + .095 * Math.sin(3 * a + phase) + .035 * z
-    return { x, y, z, radius, tilt, angle: Math.atan2(dy, dx), a }
-  }).sort((a, b) => a.z - b.z)
-
-  ctx.lineWidth = Math.max(.0105, 1.8 / scale)
-  for (const { x, y, z, radius, tilt, angle, a } of ribs) {
-    const glow = (1 + Math.cos(2 * a + phase - 1)) * .5
-    const tint = (1 + Math.sin(a + phase * .5)) * .5
-    const shade = ctx.createLinearGradient(x - radius, y - radius, x + radius * .5, y + radius)
-    shade.addColorStop(0, '#f2f2ff')
-    shade.addColorStop(.28, `hsl(${247 + tint * 30},100%,${72 + 15 * glow}%)`)
-    shade.addColorStop(.68, `hsl(${244 + tint * 23},95%,${51 + 28 * glow}%)`)
-    shade.addColorStop(1, '#bcb1ff')
-    ctx.beginPath()
-    ctx.ellipse(x, y, Math.max(.035, tilt) * radius, radius, angle, 0, Math.PI * 2)
-    ctx.fillStyle = `hsl(252,65%,${11 + 13 * glow + 7 * z}%)`
-    ctx.fill()
-    ctx.strokeStyle = shade
-    ctx.stroke()
-  }
-  ctx.restore()
+/** Подсветка следует за кнопкой, в том числе после загрузки шрифта или счётчиков. */
+export function KineticTabMarker({ active }: { active: string | boolean }) {
+  const marker = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const node = marker.current
+    const tabs = node?.parentElement
+    const button = tabs?.querySelector<HTMLElement>(':scope > .is-active')
+    if (!node || !tabs || !button) return
+    const vertical = tabs.classList.contains('settings-nav') && !MOBILE
+    const align = () => {
+      const transform = vertical ? `translateY(${button.offsetTop}px)` : `translateX(${button.offsetLeft}px)`
+      const width = button.offsetWidth + 'px'
+      const height = button.offsetHeight + 'px'
+      if (node.style.width === width && node.style.height === height && node.style.transform === transform) return
+      const from = node.getBoundingClientRect()
+      node.getAnimations().forEach((animation) => animation.cancel())
+      node.style.transform = transform
+      node.style.width = width
+      node.style.height = height
+      if (!canAnimate() || !from.width || !button.offsetWidth) return
+      const to = node.getBoundingClientRect()
+      const start = vertical ? `translateY(${button.offsetTop + from.top - to.top}px)`
+        : `translateX(${button.offsetLeft + from.left - to.left}px) scaleX(${from.width / button.offsetWidth})`
+      animate(node, {
+        transform: [start, transform]
+      }, { duration: useSettings.getState().settings.motion === 'fast' ? .15 : .28, ease: [.22, 1, .36, 1] })
+    }
+    align()
+    if (MOBILE && tabs.classList.contains('settings-nav')) {
+      const edge = button.offsetLeft + button.offsetWidth - tabs.clientWidth
+      const left = Math.min(button.offsetLeft, Math.max(tabs.scrollLeft, edge))
+      if (left !== tabs.scrollLeft) tabs.scrollTo({ left, behavior: canAnimate() ? 'smooth' : 'auto' })
+    }
+    const observer = new ResizeObserver(align)
+    observer.observe(tabs)
+    for (const child of tabs.children) if (child !== node) observer.observe(child)
+    return () => observer.disconnect()
+  }, [active])
+  return <span ref={marker} className="kinetic-tab-marker" aria-hidden="true" />
 }
 
-interface RingDrag {
-  id: number
-  x: number
-  y: number
-  cx: number
-  cy: number
-  radius: number
-  angle: number
-  arc: number
-  circular: boolean
-  offset: number
+// При смене вида порядок в каталоге сохраняется. Связываем только обложки
+// в области просмотра, чтобы большая медиатека не создавала тысячи снимков.
+function linkCovers() {
+  const page = document.querySelector('.content .page')
+  if (!page) return
+  const previous = page.querySelectorAll<HTMLElement>('[style*="--catalog-id"]')
+  const visible: [HTMLElement, number][] = []
+  const covers = page.querySelectorAll<HTMLElement>('.track-list .track-cover, .card-button .card-cover, .playlist-card .card-cover')
+  for (let i = 0; i < covers.length && visible.length < 16; i++) {
+    const cover = covers[i]
+    const { top, bottom } = cover.getBoundingClientRect()
+    if (top > window.innerHeight) break
+    if (bottom < 0) continue
+    visible.push([cover, i])
+  }
+  previous.forEach((cover) => cover.style.removeProperty('--catalog-id'))
+  for (const [cover, i] of visible) cover.style.setProperty('--catalog-id', 'art-' + i)
 }
 
-function Ring({ turn, step }: { turn: number; step(delta: number): void }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const target = useRef(0)
-  const drag = useRef<RingDrag | null>(null)
-  const swiped = useRef(false)
-  const motion = useSettings((s) => s.settings.motion)
-  useEffect(() => { target.current = turn * .85 }, [turn])
-
-  useEffect(() => {
-    const el = canvas.current!
-    const ctx = el.getContext('2d')
-    if (!ctx) return
-    const media = matchMedia('(prefers-reduced-motion: reduce)')
-    let frame = 0
-    let visible = false
-    let last = 0
-    let phase = target.current
-    let idle = 0
-    const tick = (now: number) => {
-      const elapsed = Math.min(64, now - last)
-      const goal = target.current + (drag.current?.offset ?? 0)
-      const moving = Math.abs(goal - phase) > .001
-      if (moving || elapsed >= 40) {
-        last = now
-        phase += (goal - phase) * (1 - Math.exp(-elapsed / (motion === 'fast' || drag.current ? 38 : 90)))
-        idle += elapsed * .00024
-        drawRing(ctx, phase + idle)
-      }
-      frame = requestAnimationFrame(tick)
-    }
-    const resume = () => {
-      cancelAnimationFrame(frame)
-      if (visible && !document.hidden && canAnimate()) frame = requestAnimationFrame(tick)
-    }
-    // У маленького кольца меньше сечений и пикселей. Размер буфера ограничен даже на экранах с высоким DPI.
-    const resize = () => {
-      const width = Math.round(Math.min(800, el.clientWidth * 2, el.clientHeight * 2 * 800 / 620))
-      if (!width) return
-      el.width = width
-      el.height = Math.round(width * 620 / 800)
-      drawRing(ctx, phase + idle)
-    }
-    const sizes = new ResizeObserver(resize)
-    sizes.observe(el)
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting
-      resume()
-    })
-    observer.observe(el)
-    document.addEventListener('visibilitychange', resume)
-    media.addEventListener('change', resume)
-    return () => {
-      observer.disconnect()
-      sizes.disconnect()
-      cancelAnimationFrame(frame)
-      document.removeEventListener('visibilitychange', resume)
-      media.removeEventListener('change', resume)
-    }
-  }, [motion])
-
-  const startDrag = (e: PointerEvent<HTMLButtonElement>) => {
-    if (!e.isPrimary || e.button !== 0) return
-    swiped.current = false
-    const box = e.currentTarget.getBoundingClientRect()
-    const cx = box.left + box.width / 2
-    const cy = box.top + box.height / 2
-    const x = e.clientX
-    const y = e.clientY
-    drag.current = {
-      x, y, cx, cy, id: e.pointerId, offset: 0, arc: 0, circular: false,
-      radius: Math.hypot(x - cx, y - cy),
-      angle: Math.atan2(y - cy, x - cx)
-    }
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-  const move = (e: PointerEvent<HTMLButtonElement>) => {
-    const d = drag.current
-    if (!d || d.id !== e.pointerId) return
-    const x = e.clientX - d.cx
-    const y = e.clientY - d.cy
-    const angle = Math.atan2(y, x)
-    // При проходе через центр это обычный свайп. На ободе накапливаем дугу, в том числе через ±π.
-    d.radius = Math.min(d.radius, Math.hypot(x, y))
-    const diff = angle - d.angle
-    d.arc += Math.atan2(Math.sin(diff), Math.cos(diff))
-    d.angle = angle
-    if (Math.abs(e.clientY - d.y) > 22 && d.radius > 25) d.circular = true
-    d.offset = d.circular ? d.arc : (d.x - e.clientX) / 85
-    if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) swiped.current = true
+/** Выбор вида общий для поиска и медиатеки. */
+export function CatalogView() {
+  const list = useSettings((s) => s.settings.kineticList)
+  useLayoutEffect(() => {
+    if (document.documentElement.classList.contains('catalog-morph')) linkCovers()
+  }, [list])
+  const select = (kineticList: boolean) => {
+    if (kineticList === list) return
+    if (canAnimate() && 'startViewTransition' in document) linkCovers()
+    animateChange(() => useSettings.getState().update({ kineticList }), 'catalog-morph')
   }
   return (
-    <button type="button" className="kinetic-ring" aria-label="Следующий трек микса"
-      title="Вращайте кольцо, потяните в сторону или нажмите, чтобы выбрать трек"
-      onPointerDown={startDrag}
-      onPointerMove={move}
-      onPointerCancel={() => { drag.current = null }}
+    <div className="catalog-view" role="group" aria-label="Отображение">
+      <IconButton label="Список" active={list} onClick={() => select(true)}>
+        <List size={18} />
+      </IconButton>
+      <IconButton label="Обложки" active={!list} onClick={() => select(false)}>
+        <LayoutGrid size={17} />
+      </IconButton>
+    </div>
+  )
+}
+
+// Расстояние от центра и ширина видимой части в долях высоты обложки.
+// В кадре три обложки на телефоне и пять на ПК. Крайние заранее загружены для свайпа.
+const stops = MOBILE
+  ? [[0, 1], [.64, .21], [.82, 0]]
+  : [[0, 1], [.78, .5], [1.16, .2], [1.3, 0]]
+
+function frameStyle(slot: number): CSSProperties {
+  const distance = Math.min(Math.abs(slot), stops.length - 1)
+  const [x, width] = stops[Math.floor(distance)]
+  const [endX, endWidth] = stops[Math.ceil(distance)]
+  const t = distance % 1
+  const center = (x + (endX - x) * t) * Math.sign(slot)
+  const crop = (1 - width - (endWidth - width) * t) * 50
+  return {
+    transform: `translateX(${center * 100 - 50}%)`,
+    clipPath: `inset(0 ${crop}% round var(--frame-radius))`,
+    opacity: 1 - Math.min(0.55, distance * .25)
+  }
+}
+
+function CoverStrip({ tracks, selected, step }: { tracks: Track[]; selected: number; step(delta: number): void }) {
+  const drag = useRef<{ id: number; start: number; span: number; slot: number } | null>(null)
+  const swiped = useRef(false)
+  const [pull, setPull] = useState(0)
+  const size = Math.min(stops.length * 2 - 1, tracks.length)
+  const reset = (button: HTMLButtonElement) => {
+    button.parentElement?.style.removeProperty('--mix-pull')
+    drag.current = null
+    setPull(0)
+  }
+  return (
+    <button type="button" className={`kinetic-ring${pull ? ' is-moving' : ''}`} disabled={size < 2}
+      aria-label="Листать микс" title="Выберите обложку или листайте стрелками"
+      onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return
+        swiped.current = false
+        const slot = (e.target as Element).closest<HTMLElement>('[data-slot]')?.dataset.slot
+        drag.current = { id: e.pointerId, start: e.clientX, span: e.currentTarget.clientHeight * .64, slot: Number(slot || 0) }
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current
+        if (!d || d.id !== e.pointerId) return
+        const dx = d.start - e.clientX
+        if (Math.abs(dx) > 6) swiped.current = true
+        if (!swiped.current || !canAnimate()) return
+        const amount = Math.max(-1, Math.min(1, dx / d.span))
+        e.currentTarget.parentElement?.style.setProperty('--mix-pull', -amount * 16 + 'px')
+        setPull(amount)
+      }}
+      onPointerCancel={(e) => reset(e.currentTarget)}
+      onLostPointerCapture={(e) => reset(e.currentTarget)}
       onPointerUp={(e) => {
         const d = drag.current
         if (!d || d.id !== e.pointerId) return
-        move(e)
-        if (Math.abs(d.offset) > .33) step(Math.sign(d.offset) * Math.max(1, Math.round(Math.abs(d.offset) / .85)))
-        drag.current = null
+        const dx = d.start - e.clientX
+        if (Math.abs(dx) >= Math.min(44, d.span * .25)) {
+          swiped.current = true
+          step(Math.sign(dx))
+        } else if (!swiped.current && d.slot) {
+          swiped.current = true
+          step(d.slot)
+        }
+        reset(e.currentTarget)
       }}
-      onClick={(e) => { if (!e.detail || !swiped.current) step(1) }}
+      onClick={(e) => {
+        if (!e.detail || !swiped.current) step(1)
+      }}
       onKeyDown={(e) => {
         if (e.ctrlKey || e.altKey || e.metaKey) return
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
@@ -213,8 +213,16 @@ function Ring({ turn, step }: { turn: number; step(delta: number): void }) {
         step(e.key === 'ArrowRight' ? 1 : -1)
       }}
     >
-      <canvas ref={canvas} aria-hidden="true" />
-      <MoveHorizontal size={24} aria-hidden="true" />
+      {Array.from({ length: size }, (_, i) => {
+        const slot = i - Math.floor((size - 1) / 2)
+        const item = tracks[(selected + slot + tracks.length) % tracks.length]
+        return (
+          <span key={item.id} className="kinetic-frame" data-slot={slot} style={frameStyle(slot - pull)}>
+            <Cover src={item.cover} />
+          </span>
+        )
+      })}
+      {!size && <Cover className="kinetic-frame" />}
     </button>
   )
 }
@@ -231,18 +239,33 @@ export function KineticMix({ tracks, busy, refresh, save }: MixProps) {
   const playing = usePlayer((s) => s.playing)
   const external = usePlayer((s) => !!s.widget)
   const loading = usePlayer((s) => s.loading)
-  const [turn, setTurn] = useState(0)
   const [pick, setPick] = useState<string>()
+  const [reverse, setReverse] = useState(false)
   const count = tracks.length
   const selected = Math.max(0, tracks.findIndex((t) => t.id === (pick ?? current)))
   const track = tracks[selected]
+  const selection = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!selection.current || !canAnimate()) return
+    // В момент снимка страницы уже работает общий переход шапки.
+    if (document.documentElement.matches('.page-forward,.page-back,.player-close')) return
+    const fast = useSettings.getState().settings.motion === 'fast'
+    const reveal = waapi.animate(selection.current.querySelectorAll('h1, p'), {
+      opacity: [.15, 1],
+      transform: [`translateX(${reverse ? -20 : 20}px)`, 'translateX(0px)'],
+      delay: (_, i) => i * (fast ? 18 : 36),
+      duration: fast ? 240 : 440,
+      ease: 'cubic-bezier(.22,1,.36,1)'
+    })
+    return () => { reveal.revert() }
+  }, [track?.id, reverse])
   const active = track && current === track.id
   const pending = active && loading
   const stop = active && external
   const pause = active && playing
   const Action = stop ? Square : pause ? Pause : Play
   const step = (delta: number) => {
-    setTurn((t) => t + delta)
+    setReverse(delta < 0)
     if (count) setPick(tracks[((selected + delta) % count + count) % count].id)
   }
   const listen = () => {
@@ -250,34 +273,30 @@ export function KineticMix({ tracks, busy, refresh, save }: MixProps) {
     else usePlayer.getState().playTracks(tracks, selected)
     setPick(undefined)
   }
+  const label = stop ? 'Стоп' : pause ? 'Пауза' : 'Слушать'
   return (
     <section className="kinetic-mix" aria-label="Ваш микс">
-      <div className="kinetic-label"><AudioLines size={19} /> Kinetic</div>
-      <h1>Ваш микс<span>.</span></h1>
-      <Ring turn={turn} step={step} />
-      <div className="kinetic-selection">
-        <IconButton label="Назад в миксе" onClick={() => step(-1)}><ArrowLeft size={17} /></IconButton>
-        <div aria-live="polite" aria-atomic="true">
-          {track ? (
-            <div key={track.id} className="track-enter">
-              <strong title={track.title}>{track.title}</strong>
-              <small>{track.artist}</small>
-            </div>
-          ) : <small>{busy ? 'Подбираем треки…' : 'Микс пока пуст'}</small>}
-        </div>
-        <IconButton label="Дальше в миксе" onClick={() => step(1)}><ArrowRight size={17} /></IconButton>
+      <div className="kinetic-label">
+        Ваш микс
+        <span className="kinetic-index">{count > 0 && <><span key={selected}>{selected + 1}</span> / {count}</>}</span>
+        <IconButton label="Обновить микс" disabled={busy} onClick={refresh}><RefreshCw className={busy ? 'spin' : ''} size={18} /></IconButton>
+        <IconButton label="Сохранить микс" disabled={!count} onClick={save}><ListPlus size={22} /></IconButton>
+      </div>
+      <CoverStrip tracks={tracks} selected={selected} step={step} />
+      <div ref={selection} className="kinetic-selection" aria-live="polite" aria-atomic="true">
+        <h1 title={track?.title}>
+          {track?.title ?? (busy ? 'Подбираем треки…' : 'Микс пока пуст')}
+        </h1>
+        <p title={track?.artist}>{track?.artist}</p>
       </div>
       <div className="kinetic-actions">
-        <button type="button" className="btn" disabled={!track} aria-busy={!!pending} onClick={listen}>
-          {pending ? <LoaderCircle size={17} className="spin" /> : <Action size={17} fill="currentColor" />}
-          {stop ? 'Стоп' : pause ? 'Пауза' : 'Слушать'}
+        <button type="button" className="btn" disabled={!track} aria-label={label} aria-busy={!!pending} onClick={listen}>
+          {pending ? <LoaderCircle size={22} className="spin" /> : <Action size={22} fill="currentColor" />}
+          <span>{label}</span>
         </button>
-        <IconButton label="Обновить микс" disabled={busy} onClick={refresh}><RefreshCw className={busy ? 'spin' : ''} size={17} /></IconButton>
-        <IconButton label="Сохранить микс" disabled={!count} onClick={save}><ListPlus size={20} /></IconButton>
+        <IconButton label="Назад в миксе" disabled={count < 2} onClick={() => step(-1)}><ArrowLeft size={20} /></IconButton>
+        <IconButton label="Дальше в миксе" disabled={count < 2} onClick={() => step(1)}><ArrowRight size={20} /></IconButton>
       </div>
-      <span className="kinetic-index" aria-hidden="true">
-        {count ? `${String(selected + 1).padStart(2, '0')} / ${count}` : '— / —'}
-      </span>
     </section>
   )
 }

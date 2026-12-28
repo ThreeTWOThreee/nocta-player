@@ -72,6 +72,7 @@ test('интерфейс: по умолчанию Original, Nebula и Aura со�
   assert.equal(mergeSettings({ uiStyle: 'aura' }).uiStyle, 'aura')
   assert.equal(mergeSettings({ uiStyle: 'liquid' }).uiStyle, 'liquid')
   assert.equal(mergeSettings({ uiStyle: 'vinyl' }).uiStyle, 'vinyl')
+  assert.equal(mergeSettings({ uiStyle: 'swell' }).uiStyle, 'swell')
   assert.equal(mergeSettings({ uiStyle: 'kinetic' }).uiStyle, 'kinetic')
   assert.equal(mergeSettings({ uiStyle: 'bloom' } as never).uiStyle, 'eclipse')
   assert.equal(mergeSettings({ uiStyle: 'studio' } as never).uiStyle, 'eclipse')
@@ -105,6 +106,21 @@ test('папки и полосы эквалайзера: только строк
   assert.deepEqual(s.folders, ['C:\\A'])
   assert.deepEqual(s.eqGains, DEFAULT_SETTINGS.eqGains)
   assert.deepEqual(mergeSettings({ eqGains: [1, 2, 3, 4, 5, 6, 7, 8, 9, 99] }).eqGains, [1, 2, 3, 4, 5, 6, 7, 8, 9, 12])
+})
+
+test('Kinetic помнит вид каталога и расположение очереди, игнорирует некорректные значения', () => {
+  const saved = mergeSettings({ uiStyle: 'kinetic', kineticList: false, kineticSplit: false })
+  assert.equal(saved.kineticList, false)
+  assert.equal(saved.kineticSplit, false)
+  assert.equal(mergeSettings({ kineticList: 'false' }).kineticList, true)
+  assert.equal(mergeSettings({}).kineticSplit, true)
+})
+
+test('видимость фона сохраняется и ограничена для старых и повреждённых настроек', () => {
+  assert.equal(mergeSettings({}).wallpaperOpacity, 32)
+  assert.equal(mergeSettings({ wallpaperOpacity: 40 }).wallpaperOpacity, 40)
+  assert.equal(mergeSettings({ wallpaperOpacity: -10 }).wallpaperOpacity, 5)
+  assert.equal(mergeSettings({ wallpaperOpacity: 100 }).wallpaperOpacity, 65)
 })
 
 test('настройки интерфейсов: размеры в пределах, выбор только из списка', () => {

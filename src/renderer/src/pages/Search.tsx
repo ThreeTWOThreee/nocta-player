@@ -4,7 +4,8 @@ import { SOURCE_META, sourcesFor, type TopPlaylist, type SearchSection, type Sea
 import { CardSkeleton, EmptyState, IconButton, Section } from '../components/ui'
 import { SourceIcon, SourceMark } from '../components/SourceMark'
 import { useImportLabel } from '../components/Overlays'
-import { ArtistCard, CardGrid, TrackCard } from '../components/Tracks'
+import { CatalogView, KineticTabMarker } from '../components/Kinetic'
+import { ArtistCard, CardGrid, TrackCard, TrackList } from '../components/Tracks'
 import { tracksLabel } from '../lib/format'
 import { ExternalCard } from './TopPlaylists'
 import { PlaylistCard } from '../components/PlaylistMenu'
@@ -158,6 +159,8 @@ function LinkImport({ link }: { link: string }) {
 }
 
 export function SearchPage() {
+  const kinetic = useSettings((s) => s.settings.uiStyle === 'kinetic')
+  const list = useSettings((s) => s.settings.uiStyle === 'kinetic' && s.settings.kineticList)
   const recent = useRecentSearch(s => s.tracks)
   const library = useLibrary(s => s.playlists)
   const [lists, setLists] = useState<TopPlaylist[]>([])
@@ -215,7 +218,7 @@ export function SearchPage() {
   const hasResults = visible.some((s) => s.tracks.length || s.artists.length)
 
   return (
-    <div className="page">
+    <div className={kinetic ? (list ? 'page catalog-search catalog-list' : 'page catalog-search') : 'page'}>
       <div className="search-bar">
         <SearchIcon size={19} aria-hidden="true" />
         <input
@@ -235,9 +238,11 @@ export function SearchPage() {
 
       {isLink && <LinkImport link={query.trim()} />}
 
-      {!isLink && <div className="tabs">
+      {!isLink && <div className={kinetic ? 'tabs kinetic-tabs' : 'tabs'}>
+        {kinetic && <KineticTabMarker active={playlists} />}
         <button aria-pressed={!playlists} className={!playlists ? 'is-active' : ''} onClick={() => setPlaylists(false)}>Треки</button>
         <button aria-pressed={playlists} className={playlists ? 'is-active' : ''} onClick={() => setPlaylists(true)}>Плейлисты</button>
+        {kinetic && <CatalogView />}
       </div>}
       {playlists && !isLink && <>
         {!!local.length && <Section title="Мои плейлисты"><CardGrid>
@@ -252,7 +257,8 @@ export function SearchPage() {
       </>}
       {!playlists && !query.trim() && recent.length > 0 && <Section title="История поиска"
         action={<button className="btn-link" onClick={() => rememberSearch()}>Очистить</button>}>
-        <CardGrid>{recent.map((track, index) => <TrackCard key={track.id} track={track} index={index} list={recent} />)}</CardGrid>
+        {list ? <TrackList tracks={recent} /> :
+          <CardGrid>{recent.map((track, index) => <TrackCard key={track.id} track={track} index={index} list={recent} />)}</CardGrid>}
       </Section>}
       {!playlists && !query.trim() && !recent.length && (
         <EmptyState
@@ -286,11 +292,13 @@ export function SearchPage() {
             icon={<SourceMark source={s.source} />}
             hint={sourceNote(s.source)}
           >
-            <CardGrid>
-              {s.tracks.map((t, i) => (
-                <TrackCard fromSearch key={t.id} track={t} index={i} list={s.tracks} />
-              ))}
-            </CardGrid>
+            {list ? <TrackList tracks={s.tracks} fromSearch /> : (
+              <CardGrid>
+                {s.tracks.map((t, i) => (
+                  <TrackCard fromSearch key={t.id} track={t} index={i} list={s.tracks} />
+                ))}
+              </CardGrid>
+            )}
           </Section>
         ))}
 

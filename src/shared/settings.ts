@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, type Settings } from './types.ts'
 
 const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
   uiScale: [80, 130],
+  wallpaperOpacity: [5, 65],
   islandScale: [80, 150],
   auraDockScale: [80, 150],
   crossfadeSec: [0, 12],
@@ -15,7 +16,7 @@ const RANGES: Partial<Record<keyof Settings, [number, number]>> = {
 const CHOICES: Partial<Record<keyof Settings, readonly string[]>> = {
   motion: ['smooth', 'fast', 'off', 'system'],
   playerLayout: ['full', 'minimal'],
-  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'eclipse', 'kinetic'],
+  uiStyle: ['original', 'nebula', 'aura', 'liquid', 'vinyl', 'eclipse', 'kinetic', 'swell'],
   liquidTint: ['clear', 'tinted'],
   vinylRpm: ['33', '45'],
   activityAudience: ['nobody', 'friends'],
